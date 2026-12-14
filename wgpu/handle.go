@@ -7,6 +7,10 @@ import (
 
 var pointers []byte
 
+// freed holds the pointers of deleted handles for reuse, so a program creating and
+// deleting handles in a loop (a map callback per readback) allocates nothing once warm.
+var freed []unsafe.Pointer
+
 var handles = map[handle]any{}
 var handlesMu sync.Mutex
 
@@ -30,13 +34,19 @@ func newHandle(value any) handle {
 	handlesMu.Lock()
 	defer handlesMu.Unlock()
 
-	if len(pointers) == 0 {
-		pointers = make([]byte, 1024*4)
-	}
+	var h handle
+	if n := len(freed); n > 0 {
+		h = handle{pointer: freed[n-1]}
+		freed = freed[:n-1]
+	} else {
+		if len(pointers) == 0 {
+			pointers = make([]byte, 1024*4)
+		}
 
-	// get a unique pointer as the identifier of the newly created handle
-	h := handle{pointer: unsafe.Pointer(&pointers[0])}
-	pointers = pointers[1:]
+		// get a unique pointer as the identifier of the newly created handle
+		h = handle{pointer: unsafe.Pointer(&pointers[0])}
+		pointers = pointers[1:]
+	}
 
 	handles[h] = value
 
@@ -77,6 +87,7 @@ func (h handle) Delete() {
 	}
 
 	delete(handles, h)
+	freed = append(freed, h.pointer)
 }
 
 // ToPointer converts the handle into a valid unsafe.Pointer
