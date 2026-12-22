@@ -59,6 +59,8 @@ func (g *CommandEncoder) BeginComputePass(descriptor *ComputePassDescriptor) *Co
 
 // TryFinish as described:
 // https://gpuweb.github.io/gpuweb/#dom-gpucommandencoder-finish
+//
+// It also releases the encoder, even if it returns an error.
 func (g *CommandEncoder) TryFinish(descriptor *CommandBufferDescriptor) (*CommandBuffer, error) {
 	commands := new(CommandBuffer)
 	if err := g.initCommandBuffer(commands, descriptor); err != nil {

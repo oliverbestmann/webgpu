@@ -47,6 +47,36 @@ func TestUseAfterRelease(t *testing.T) {
 	queue.Submit(commands)
 }
 
+func TestConsumedObjectsAreReleased(t *testing.T) {
+	device, queue := newTestDevice(t)
+	_, target := newTestTarget(t, device)
+
+	encoder := device.CreateCommandEncoder(nil)
+
+	compute := encoder.BeginComputePass(nil)
+	compute.End()
+	require.PanicsWithValue(t, "wgpu: use of a nil or released ComputePassEncoder", compute.End)
+
+	render := encoder.BeginRenderPass(target)
+	render.End()
+	require.PanicsWithValue(t, "wgpu: use of a nil or released RenderPassEncoder", render.End)
+
+	commands := encoder.Finish(nil)
+	require.PanicsWithValue(t, useReleasedEncoder, func() { encoder.Finish(nil) })
+
+	queue.Submit(commands)
+	require.PanicsWithValue(t, "wgpu: use of a nil or released CommandBuffer", func() { queue.Submit(commands) })
+
+	// finishing with an open pass is an error, that also consumes the encoder
+	encoder = device.CreateCommandEncoder(nil)
+	pass := encoder.BeginComputePass(nil)
+	defer pass.Release()
+
+	_, err := encoder.TryFinish(nil)
+	require.Error(t, err)
+	require.False(t, encoder.IsValid())
+}
+
 func TestShareAppliesToAllCopies(t *testing.T) {
 	device, _ := newTestDevice(t)
 

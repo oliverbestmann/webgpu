@@ -26,6 +26,7 @@ func (p *ComputePassEncoder) DispatchWorkgroupsIndirect(indirectBuffer *Buffer, 
 	runtime.KeepAlive(indirectBuffer)
 }
 
+// TryEnd ends the pass and releases it, even if it returns an error.
 func (p *ComputePassEncoder) TryEnd() error {
 	defer runtime.KeepAlive(p)
 
@@ -33,6 +34,8 @@ func (p *ComputePassEncoder) TryEnd() error {
 	defer errh.Done()
 
 	C.go_wgpuComputePassEncoderEnd(p.use().device, errh.ToPointer(), p.use().ref)
+	p.Release()
+
 	return errh.ToError()
 }
 
