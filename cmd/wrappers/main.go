@@ -7,6 +7,7 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"maps"
 	"os"
 	"path/filepath"
@@ -48,15 +49,32 @@ func ParseGoDir(dir string) (map[string]*ast.File, *token.FileSet, error) {
 	return asts, fset, nil
 }
 
+func methodKey(fn *ast.FuncDecl, name string) string {
+	return types.ExprString(fn.Recv.List[0].Type) + "." + name
+}
+
 func main() {
 	asts, fset, err := ParseGoDir("./wgpu")
 	if err != nil {
 		panic(err)
 	}
 
+	// this is the output of the previous run
+	delete(asts, "gen_wrappers.go")
+
 	var wrappers []ast.Decl
 
 	keys := slices.Sorted(maps.Keys(asts))
+
+	// methods that already exist do not get a wrapper
+	existing := map[string]bool{}
+	for _, root := range asts {
+		for _, decl := range root.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv != nil {
+				existing[methodKey(fn, fn.Name.Name)] = true
+			}
+		}
+	}
 
 	for _, key := range keys {
 		root := asts[key]
@@ -72,6 +90,10 @@ func main() {
 				receiverType := decl.Recv.List[0].Type.(*ast.StarExpr).X.(*ast.Ident).Name
 
 				nameNew := name[3:]
+				if existing[methodKey(decl, nameNew)] {
+					continue
+				}
+
 				fmt.Printf("  wrapping %s.%s -> %s\n", receiverType, name, nameNew)
 
 				// strip the last result (the error)
