@@ -8,6 +8,7 @@ package wgpu
 */
 import "C"
 import (
+	"runtime"
 	"unsafe"
 )
 
@@ -26,6 +27,8 @@ func gowebgpu_queue_work_done_callback_go(status C.WGPUQueueWorkDoneStatus, mess
 // represents. Multiply the difference between two resolved timestamps by it to
 // get a duration in nanoseconds.
 func (p *Queue) GetTimestampPeriod() float32 {
+	defer runtime.KeepAlive(p)
+
 	return float32(C.wgpuQueueGetTimestampPeriod(p.ref))
 }
 
@@ -37,9 +40,13 @@ func (p *Queue) OnSubmittedWorkDone(callback QueueWorkDoneCallback) {
 		callback:  C.WGPUQueueWorkDoneCallback(C.gowebgpu_queue_work_done_callback_c),
 		userdata1: handle.ToPointer(),
 	})
+	runtime.KeepAlive(p)
 }
 
 func (p *Queue) Submit(commands ...*CommandBuffer) (submissionIndex SubmissionIndex) {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(commands)
+
 	commandCount := len(commands)
 	if commandCount == 0 {
 		r := C.wgpuQueueSubmitForIndex(p.ref, 0, nil)
@@ -62,6 +69,9 @@ func (p *Queue) Submit(commands ...*CommandBuffer) (submissionIndex SubmissionIn
 }
 
 func (p *Queue) TryWriteBuffer(buffer *Buffer, bufferOffset uint64, data []byte) error {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(buffer)
+
 	errh := acquireErrorCallback()
 	defer errh.Done()
 
@@ -94,6 +104,9 @@ func (p *Queue) TryWriteBuffer(buffer *Buffer, bufferOffset uint64, data []byte)
 }
 
 func (p *Queue) TryWriteTexture(destination *TexelCopyTextureInfo, data []byte, dataLayout *TexelCopyBufferLayout, writeSize *Extent3D) error {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(destination)
+
 	var dst C.WGPUTexelCopyTextureInfo
 	if destination != nil {
 		dst = C.WGPUTexelCopyTextureInfo{

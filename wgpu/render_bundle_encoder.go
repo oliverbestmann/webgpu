@@ -9,7 +9,10 @@ package wgpu
 
 */
 import "C"
-import "unsafe"
+import (
+	"runtime"
+	"unsafe"
+)
 
 func (g *RenderBundleEncoder) Draw(vertexCount, instanceCount, firstVertex, firstInstance uint32) {
 	C.wgpuRenderBundleEncoderDraw(
@@ -19,6 +22,7 @@ func (g *RenderBundleEncoder) Draw(vertexCount, instanceCount, firstVertex, firs
 		C.uint32_t(firstVertex),
 		C.uint32_t(firstInstance),
 	)
+	runtime.KeepAlive(g)
 }
 
 func (g *RenderBundleEncoder) DrawIndexed(indexCount uint32, instanceCount uint32, firstIndex uint32, baseVertex int32, firstInstance uint32) {
@@ -30,6 +34,7 @@ func (g *RenderBundleEncoder) DrawIndexed(indexCount uint32, instanceCount uint3
 		C.int32_t(baseVertex),
 		C.uint32_t(firstInstance),
 	)
+	runtime.KeepAlive(g)
 }
 
 func (g *RenderBundleEncoder) DrawIndexedIndirect(indirectBuffer *Buffer, indirectOffset uint64) {
@@ -38,6 +43,8 @@ func (g *RenderBundleEncoder) DrawIndexedIndirect(indirectBuffer *Buffer, indire
 		indirectBuffer.ref,
 		C.uint64_t(indirectOffset),
 	)
+	runtime.KeepAlive(g)
+	runtime.KeepAlive(indirectBuffer)
 }
 
 func (g *RenderBundleEncoder) DrawIndirect(indirectBuffer *Buffer, indirectOffset uint64) {
@@ -46,9 +53,13 @@ func (g *RenderBundleEncoder) DrawIndirect(indirectBuffer *Buffer, indirectOffse
 		indirectBuffer.ref,
 		C.uint64_t(indirectOffset),
 	)
+	runtime.KeepAlive(g)
+	runtime.KeepAlive(indirectBuffer)
 }
 
 func (g *RenderBundleEncoder) Finish(descriptor *RenderBundleDescriptor) *RenderBundle {
+	defer runtime.KeepAlive(g)
+
 	var desc *C.WGPURenderBundleDescriptor
 
 	if descriptor != nil {
@@ -75,10 +86,12 @@ func (g *RenderBundleEncoder) InsertDebugMarker(markerLabel string) {
 		data:   markerLabelStr,
 		length: C.WGPU_STRLEN,
 	})
+	runtime.KeepAlive(g)
 }
 
 func (g *RenderBundleEncoder) PopDebugGroup() {
 	C.wgpuRenderBundleEncoderPopDebugGroup(g.ref)
+	runtime.KeepAlive(g)
 }
 
 func (g *RenderBundleEncoder) PushDebugGroup(groupLabel string) {
@@ -89,6 +102,7 @@ func (g *RenderBundleEncoder) PushDebugGroup(groupLabel string) {
 		data:   groupLabelStr,
 		length: C.WGPU_STRLEN,
 	})
+	runtime.KeepAlive(g)
 }
 
 func (g *RenderBundleEncoder) SetBindGroup(groupIndex uint32, group *BindGroup, dynamicOffsets []uint32) {
@@ -101,6 +115,8 @@ func (g *RenderBundleEncoder) SetBindGroup(groupIndex uint32, group *BindGroup, 
 			C.size_t(dynamicOffsetCount), (*C.uint32_t)(unsafe.Pointer(&dynamicOffsets[0])),
 		)
 	}
+	runtime.KeepAlive(g)
+	runtime.KeepAlive(group)
 }
 
 func (g *RenderBundleEncoder) SetIndexBuffer(buffer *Buffer, format IndexFormat, offset uint64, size uint64) {
@@ -111,10 +127,14 @@ func (g *RenderBundleEncoder) SetIndexBuffer(buffer *Buffer, format IndexFormat,
 		C.uint64_t(offset),
 		C.uint64_t(size),
 	)
+	runtime.KeepAlive(g)
+	runtime.KeepAlive(buffer)
 }
 
 func (g *RenderBundleEncoder) SetPipeline(pipeline *RenderPipeline) {
 	C.wgpuRenderBundleEncoderSetPipeline(g.ref, pipeline.ref)
+	runtime.KeepAlive(g)
+	runtime.KeepAlive(pipeline)
 }
 
 func (g *RenderBundleEncoder) SetVertexBuffer(slot uint32, buffer *Buffer, offset uint64, size uint64) {
@@ -125,4 +145,6 @@ func (g *RenderBundleEncoder) SetVertexBuffer(slot uint32, buffer *Buffer, offse
 		C.uint64_t(offset),
 		C.uint64_t(size),
 	)
+	runtime.KeepAlive(g)
+	runtime.KeepAlive(buffer)
 }

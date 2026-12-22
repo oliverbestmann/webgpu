@@ -23,10 +23,13 @@ static inline void gowebgpu_supported_features_free_members(WGPUSupportedFeature
 import "C"
 import (
 	"fmt"
+	"runtime"
 	"unsafe"
 )
 
 func (g *Adapter) GetFeatures() []FeatureName {
+	defer runtime.KeepAlive(g)
+
 	supported := callocOne[C.WGPUSupportedFeatures]()
 	defer free(supported)
 
@@ -49,6 +52,8 @@ func takeFeatures(supported *C.WGPUSupportedFeatures) []FeatureName {
 }
 
 func (g *Adapter) GetLimits() Limits {
+	defer runtime.KeepAlive(g)
+
 	var limits C.WGPULimits
 
 	nativeLimits := newNativeLimitsChain()
@@ -109,6 +114,8 @@ func newNativeLimitsChain() *C.WGPUNativeLimits {
 }
 
 func (g *Adapter) GetInfo() AdapterInfo {
+	defer runtime.KeepAlive(g)
+
 	// wgpu-native returns an empty string as a dangling pointer (0x1). The
 	// struct lives in C memory, because the Go runtime aborts on such a pointer
 	// when it copies a goroutine stack that holds one.
@@ -131,6 +138,8 @@ func (g *Adapter) GetInfo() AdapterInfo {
 }
 
 func (g *Adapter) HasFeature(feature FeatureName) bool {
+	defer runtime.KeepAlive(g)
+
 	hasFeature := C.wgpuAdapterHasFeature(g.ref, C.WGPUFeatureName(feature))
 	return goBool(hasFeature)
 }
@@ -161,6 +170,8 @@ func gowebgpu_device_lost_callback_go(reason C.WGPUDeviceLostReason, message C.W
 }
 
 func (g *Adapter) RequestDevice(descriptor *DeviceDescriptor) (*Device, error) {
+	defer runtime.KeepAlive(g)
+
 	var desc *C.WGPUDeviceDescriptor = nil
 
 	if descriptor != nil {

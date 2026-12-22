@@ -5,10 +5,14 @@ package wgpu
 // #include "gen_wgpu_wrappers.h"
 import "C"
 import (
+	"runtime"
 	"unsafe"
 )
 
 func (g *Device) TryCreateBindGroup(descriptor *BindGroupDescriptor) (*BindGroup, error) {
+	defer runtime.KeepAlive(g)
+	defer runtime.KeepAlive(descriptor)
+
 	var desc C.WGPUBindGroupDescriptor
 
 	if descriptor != nil {
@@ -100,6 +104,8 @@ type BindGroupLayoutEntry struct {
 }
 
 func (g *Device) TryCreateBindGroupLayout(descriptor *BindGroupLayoutDescriptor) (*BindGroupLayout, error) {
+	defer runtime.KeepAlive(g)
+
 	var desc C.WGPUBindGroupLayoutDescriptor
 
 	if descriptor != nil {
@@ -169,6 +175,8 @@ func (g *Device) TryCreateBindGroupLayout(descriptor *BindGroupLayoutDescriptor)
 }
 
 func (g *Device) TryCreateBuffer(descriptor *BufferDescriptor) (*Buffer, error) {
+	defer runtime.KeepAlive(g)
+
 	var desc C.WGPUBufferDescriptor
 
 	if descriptor != nil {
@@ -203,6 +211,8 @@ func (g *Device) TryCreateBuffer(descriptor *BufferDescriptor) (*Buffer, error) 
 }
 
 func (g *Device) TryCreateCommandEncoder(descriptor *CommandEncoderDescriptor) (*CommandEncoder, error) {
+	defer runtime.KeepAlive(g)
+
 	var desc C.WGPUCommandEncoderDescriptor
 
 	if descriptor != nil && descriptor.Label != "" {
@@ -235,6 +245,9 @@ type ComputePipelineDescriptor struct {
 }
 
 func (g *Device) TryCreateComputePipeline(descriptor *ComputePipelineDescriptor) (*ComputePipeline, error) {
+	defer runtime.KeepAlive(g)
+	defer runtime.KeepAlive(descriptor)
+
 	var desc C.WGPUComputePipelineDescriptor
 
 	if descriptor != nil {
@@ -290,6 +303,9 @@ type PipelineLayoutDescriptor struct {
 }
 
 func (g *Device) TryCreatePipelineLayout(descriptor *PipelineLayoutDescriptor) (*PipelineLayout, error) {
+	defer runtime.KeepAlive(g)
+	defer runtime.KeepAlive(descriptor)
+
 	var desc C.WGPUPipelineLayoutDescriptor
 
 	if descriptor != nil {
@@ -337,6 +353,8 @@ func (g *Device) TryCreatePipelineLayout(descriptor *PipelineLayoutDescriptor) (
 }
 
 func (g *Device) TryCreateQuerySet(descriptor *QuerySetDescriptor) (*QuerySet, error) {
+	defer runtime.KeepAlive(g)
+
 	var desc C.WGPUQuerySetDescriptor
 
 	if descriptor != nil {
@@ -370,6 +388,8 @@ func (g *Device) TryCreateQuerySet(descriptor *QuerySetDescriptor) (*QuerySet, e
 }
 
 func (g *Device) TryCreateRenderBundleEncoder(descriptor *RenderBundleEncoderDescriptor) (*RenderBundleEncoder, error) {
+	defer runtime.KeepAlive(g)
+
 	var desc C.WGPURenderBundleEncoderDescriptor
 
 	if descriptor != nil {
@@ -480,6 +500,9 @@ type MultisampleState struct {
 }
 
 func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (*RenderPipeline, error) {
+	defer runtime.KeepAlive(g)
+	defer runtime.KeepAlive(descriptor)
+
 	var desc C.WGPURenderPipelineDescriptor
 
 	if descriptor != nil {
@@ -677,6 +700,8 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 }
 
 func (g *Device) TryCreateSampler(descriptor *SamplerDescriptor) (*Sampler, error) {
+	defer runtime.KeepAlive(g)
+
 	var desc *C.WGPUSamplerDescriptor
 
 	if descriptor != nil {
@@ -733,6 +758,8 @@ type ShaderModuleDescriptor struct {
 }
 
 func (g *Device) TryCreateShaderModule(descriptor *ShaderModuleDescriptor) (*ShaderModule, error) {
+	defer runtime.KeepAlive(g)
+
 	var desc C.WGPUShaderModuleDescriptor
 
 	if descriptor != nil {
@@ -853,6 +880,8 @@ func (g *Device) TryCreateShaderModule(descriptor *ShaderModuleDescriptor) (*Sha
 }
 
 func (g *Device) TryCreateTexture(descriptor *TextureDescriptor) (*Texture, error) {
+	defer runtime.KeepAlive(g)
+
 	var desc C.WGPUTextureDescriptor
 
 	if descriptor != nil {
@@ -909,6 +938,8 @@ func (g *Device) TryCreateTexture(descriptor *TextureDescriptor) (*Texture, erro
 }
 
 func (g *Device) GetFeatures() []FeatureName {
+	defer runtime.KeepAlive(g)
+
 	supported := callocOne[C.WGPUSupportedFeatures]()
 	defer free(supported)
 
@@ -917,6 +948,8 @@ func (g *Device) GetFeatures() []FeatureName {
 }
 
 func (g *Device) GetLimits() Limits {
+	defer runtime.KeepAlive(g)
+
 	var limits C.WGPULimits
 
 	nativeLimits := newNativeLimitsChain()
@@ -964,15 +997,21 @@ func (g *Device) GetLimits() Limits {
 }
 
 func (g *Device) GetQueue() *Queue {
+	defer runtime.KeepAlive(g)
+
 	ref := C.wgpuDeviceGetQueue(g.ref)
 	return releaseOnGC(&Queue{device: g.addRef(), ref: ref})
 }
 
 func (g *Device) HasFeature(feature FeatureName) bool {
+	defer runtime.KeepAlive(g)
+
 	hasFeature := C.wgpuDeviceHasFeature(g.ref, C.WGPUFeatureName(feature))
 	return goBool(hasFeature)
 }
 
 func (g *Device) Poll(wait bool, submissionIndex *uint64) (queueEmpty bool) {
+	defer runtime.KeepAlive(g)
+
 	return goBool(C.wgpuDevicePoll(g.ref, cBool(wait), (*C.WGPUSubmissionIndex)(submissionIndex)))
 }

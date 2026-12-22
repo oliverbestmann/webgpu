@@ -14,6 +14,9 @@ import (
 )
 
 func (g *Surface) GetCapabilities(adapter *Adapter) (ret SurfaceCapabilities) {
+	defer runtime.KeepAlive(g)
+	defer runtime.KeepAlive(adapter)
+
 	// wgpu-native allocates the arrays on every call (NULL when empty), they must
 	// be freed with wgpuSurfaceCapabilitiesFreeMembers.
 	var caps C.WGPUSurfaceCapabilities
@@ -88,6 +91,7 @@ func (g *Surface) Configure(device *Device, config *SurfaceConfiguration) {
 	}
 
 	C.wgpuSurfaceConfigure(g.ref, cfg)
+	runtime.KeepAlive(g)
 }
 
 // The caller owns the returned texture and must call [Texture.Release] on it
@@ -102,6 +106,8 @@ func (g *Surface) Configure(device *Device, config *SurfaceConfiguration) {
 //
 // You need to check the status of the returned texture, or use SurfaceTexture.Get.
 func (g *Surface) TryGetCurrentTexture() (SurfaceTexture, error) {
+	defer runtime.KeepAlive(g)
+
 	if g.device == nil {
 		return SurfaceTexture{}, errors.New("surface not configured")
 	}
@@ -141,4 +147,5 @@ func (g *Surface) TryGetCurrentTexture() (SurfaceTexture, error) {
 
 func (g *Surface) Present() {
 	C.wgpuSurfacePresent(g.ref)
+	runtime.KeepAlive(g)
 }
