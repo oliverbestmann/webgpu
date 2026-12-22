@@ -29,13 +29,13 @@ func gowebgpu_queue_work_done_callback_go(status C.WGPUQueueWorkDoneStatus, mess
 func (p *Queue) GetTimestampPeriod() float32 {
 	defer runtime.KeepAlive(p)
 
-	return float32(C.wgpuQueueGetTimestampPeriod(p.ref))
+	return float32(C.wgpuQueueGetTimestampPeriod(p.use().ref))
 }
 
 func (p *Queue) OnSubmittedWorkDone(callback QueueWorkDoneCallback) {
 	handle := newHandle(callback)
 
-	C.wgpuQueueOnSubmittedWorkDone(p.ref, C.WGPUQueueWorkDoneCallbackInfo{
+	C.wgpuQueueOnSubmittedWorkDone(p.use().ref, C.WGPUQueueWorkDoneCallbackInfo{
 		mode:      C.WGPUCallbackMode_AllowSpontaneous,
 		callback:  C.WGPUQueueWorkDoneCallback(C.gowebgpu_queue_work_done_callback_c),
 		userdata1: handle.ToPointer(),
@@ -49,7 +49,7 @@ func (p *Queue) Submit(commands ...*CommandBuffer) (submissionIndex SubmissionIn
 
 	commandCount := len(commands)
 	if commandCount == 0 {
-		r := C.wgpuQueueSubmitForIndex(p.ref, 0, nil)
+		r := C.wgpuQueueSubmitForIndex(p.use().ref, 0, nil)
 		return SubmissionIndex(r)
 	}
 
@@ -57,11 +57,11 @@ func (p *Queue) Submit(commands ...*CommandBuffer) (submissionIndex SubmissionIn
 	defer free(commandRefs)
 
 	for i, v := range commands {
-		commandRefsSlice[i] = v.ref
+		commandRefsSlice[i] = v.use().ref
 	}
 
 	r := C.wgpuQueueSubmitForIndex(
-		p.ref,
+		p.use().ref,
 		C.size_t(commandCount),
 		commandRefs,
 	)
@@ -78,10 +78,10 @@ func (p *Queue) TryWriteBuffer(buffer *Buffer, bufferOffset uint64, data []byte)
 	size := len(data)
 	if size == 0 {
 		C.go_wgpuQueueWriteBuffer(
-			p.device,
+			p.use().device,
 			errh.ToPointer(),
-			p.ref,
-			buffer.ref,
+			p.use().ref,
+			buffer.use().ref,
 			C.uint64_t(bufferOffset),
 			nil,
 			0,
@@ -91,10 +91,10 @@ func (p *Queue) TryWriteBuffer(buffer *Buffer, bufferOffset uint64, data []byte)
 	}
 
 	C.go_wgpuQueueWriteBuffer(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
-		buffer.ref,
+		p.use().ref,
+		buffer.use().ref,
 		C.uint64_t(bufferOffset),
 		unsafe.Pointer(&data[0]),
 		C.size_t(size),
@@ -119,7 +119,7 @@ func (p *Queue) TryWriteTexture(destination *TexelCopyTextureInfo, data []byte, 
 			aspect: C.WGPUTextureAspect(destination.Aspect),
 		}
 		if destination.Texture != nil {
-			dst.texture = destination.Texture.ref
+			dst.texture = destination.Texture.use().ref
 		}
 	}
 
@@ -147,9 +147,9 @@ func (p *Queue) TryWriteTexture(destination *TexelCopyTextureInfo, data []byte, 
 	size := len(data)
 	if size == 0 {
 		C.go_wgpuQueueWriteTexture(
-			p.device,
+			p.use().device,
 			errh.ToPointer(),
-			p.ref,
+			p.use().ref,
 			&dst,
 			nil,
 			0,
@@ -161,9 +161,9 @@ func (p *Queue) TryWriteTexture(destination *TexelCopyTextureInfo, data []byte, 
 	}
 
 	C.go_wgpuQueueWriteTexture(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
+		p.use().ref,
 		&dst,
 		unsafe.Pointer(&data[0]),
 		C.size_t(size),

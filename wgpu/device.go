@@ -22,7 +22,7 @@ func (g *Device) TryCreateBindGroup(descriptor *BindGroupDescriptor) (*BindGroup
 		desc.label = label.ToC()
 
 		if descriptor.Layout != nil {
-			desc.layout = descriptor.Layout.ref
+			desc.layout = descriptor.Layout.use().ref
 		}
 
 		entryCount := len(descriptor.Entries)
@@ -38,13 +38,13 @@ func (g *Device) TryCreateBindGroup(descriptor *BindGroupDescriptor) (*BindGroup
 				}
 
 				if v.Buffer != nil {
-					entry.buffer = v.Buffer.ref
+					entry.buffer = v.Buffer.use().ref
 				}
 				if v.Sampler != nil {
-					entry.sampler = v.Sampler.ref
+					entry.sampler = v.Sampler.use().ref
 				}
 				if v.TextureView != nil {
-					entry.textureView = v.TextureView.ref
+					entry.textureView = v.TextureView.use().ref
 				}
 
 				entriesSlice[i] = entry
@@ -59,9 +59,9 @@ func (g *Device) TryCreateBindGroup(descriptor *BindGroupDescriptor) (*BindGroup
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreateBindGroup(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		&desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -69,7 +69,7 @@ func (g *Device) TryCreateBindGroup(descriptor *BindGroupDescriptor) (*BindGroup
 		return nil, err
 	}
 
-	return releaseOnGC(&BindGroup{ref: ref}), nil
+	return newBindGroup(ref), nil
 }
 
 type BufferBindingLayout struct {
@@ -161,9 +161,9 @@ func (g *Device) TryCreateBindGroupLayout(descriptor *BindGroupLayoutDescriptor)
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreateBindGroupLayout(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		&desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -171,7 +171,7 @@ func (g *Device) TryCreateBindGroupLayout(descriptor *BindGroupLayoutDescriptor)
 		return nil, err
 	}
 
-	return releaseOnGC(&BindGroupLayout{ref: ref}), nil
+	return newBindGroupLayout(ref), nil
 }
 
 func (g *Device) TryCreateBuffer(descriptor *BufferDescriptor) (*Buffer, error) {
@@ -197,9 +197,9 @@ func (g *Device) TryCreateBuffer(descriptor *BufferDescriptor) (*Buffer, error) 
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreateBuffer(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		&desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -207,7 +207,7 @@ func (g *Device) TryCreateBuffer(descriptor *BufferDescriptor) (*Buffer, error) 
 		return nil, err
 	}
 
-	return releaseOnGC(&Buffer{device: g.addRef(), ref: ref}), nil
+	return newBuffer(ref, g.addRef()), nil
 }
 
 func (g *Device) TryCreateCommandEncoder(descriptor *CommandEncoderDescriptor) (*CommandEncoder, error) {
@@ -225,9 +225,9 @@ func (g *Device) TryCreateCommandEncoder(descriptor *CommandEncoderDescriptor) (
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreateCommandEncoder(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		&desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -235,7 +235,7 @@ func (g *Device) TryCreateCommandEncoder(descriptor *CommandEncoderDescriptor) (
 		return nil, err
 	}
 
-	return releaseOnGC(&CommandEncoder{device: g.addRef(), ref: ref}), nil
+	return newCommandEncoder(ref, g.addRef()), nil
 }
 
 type ComputePipelineDescriptor struct {
@@ -260,12 +260,12 @@ func (g *Device) TryCreateComputePipeline(descriptor *ComputePipelineDescriptor)
 		}
 
 		if descriptor.Layout != nil {
-			desc.layout = descriptor.Layout.ref
+			desc.layout = descriptor.Layout.use().ref
 		}
 
 		var compute C.WGPUComputeState
 		if descriptor.Compute.Module != nil {
-			compute.module = descriptor.Compute.Module.ref
+			compute.module = descriptor.Compute.Module.use().ref
 		}
 		if descriptor.Compute.EntryPoint != "" {
 			entryPoint := C.CString(descriptor.Compute.EntryPoint)
@@ -281,9 +281,9 @@ func (g *Device) TryCreateComputePipeline(descriptor *ComputePipelineDescriptor)
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreateComputePipeline(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		&desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -291,7 +291,7 @@ func (g *Device) TryCreateComputePipeline(descriptor *ComputePipelineDescriptor)
 		return nil, err
 	}
 
-	return releaseOnGC(&ComputePipeline{ref: ref}), nil
+	return newComputePipeline(ref), nil
 }
 
 type PipelineLayoutDescriptor struct {
@@ -323,7 +323,7 @@ func (g *Device) TryCreatePipelineLayout(descriptor *PipelineLayoutDescriptor) (
 			defer free(bindGroupLayouts)
 
 			for i, v := range descriptor.BindGroupLayouts {
-				bindGroupLayoutsSlice[i] = v.ref
+				bindGroupLayoutsSlice[i] = v.use().ref
 			}
 
 			desc.bindGroupLayoutCount = C.size_t(bindGroupLayoutCount)
@@ -339,9 +339,9 @@ func (g *Device) TryCreatePipelineLayout(descriptor *PipelineLayoutDescriptor) (
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreatePipelineLayout(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		&desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -349,7 +349,7 @@ func (g *Device) TryCreatePipelineLayout(descriptor *PipelineLayoutDescriptor) (
 		return nil, err
 	}
 
-	return releaseOnGC(&PipelineLayout{ref: ref}), nil
+	return newPipelineLayout(ref), nil
 }
 
 func (g *Device) TryCreateQuerySet(descriptor *QuerySetDescriptor) (*QuerySet, error) {
@@ -374,9 +374,9 @@ func (g *Device) TryCreateQuerySet(descriptor *QuerySetDescriptor) (*QuerySet, e
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreateQuerySet(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		&desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -384,7 +384,7 @@ func (g *Device) TryCreateQuerySet(descriptor *QuerySetDescriptor) (*QuerySet, e
 		return nil, err
 	}
 
-	return releaseOnGC(&QuerySet{ref: ref}), nil
+	return newQuerySet(ref), nil
 }
 
 func (g *Device) TryCreateRenderBundleEncoder(descriptor *RenderBundleEncoderDescriptor) (*RenderBundleEncoder, error) {
@@ -420,9 +420,9 @@ func (g *Device) TryCreateRenderBundleEncoder(descriptor *RenderBundleEncoderDes
 		desc.stencilReadOnly = cBool(descriptor.StencilReadOnly)
 	}
 
-	ref := C.wgpuDeviceCreateRenderBundleEncoder(g.ref, &desc)
+	ref := C.wgpuDeviceCreateRenderBundleEncoder(g.use().ref, &desc)
 
-	return releaseOnGC(&RenderBundleEncoder{ref: ref}), nil
+	return newRenderBundleEncoder(ref), nil
 }
 
 type BlendComponent struct {
@@ -515,7 +515,7 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 		}
 
 		if descriptor.Layout != nil {
-			desc.layout = descriptor.Layout.ref
+			desc.layout = descriptor.Layout.use().ref
 		}
 
 		// vertex
@@ -525,7 +525,7 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 			var vert C.WGPUVertexState
 
 			if vertex.Module != nil {
-				vert.module = vertex.Module.ref
+				vert.module = vertex.Module.use().ref
 			}
 
 			if vertex.EntryPoint != "" {
@@ -634,7 +634,7 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 			}
 
 			if fragment.Module != nil {
-				frag.module = fragment.Module.ref
+				frag.module = fragment.Module.use().ref
 			}
 
 			targetCount := len(fragment.Targets)
@@ -686,9 +686,9 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreateRenderPipeline(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		&desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -696,7 +696,7 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 		return nil, err
 	}
 
-	return releaseOnGC(&RenderPipeline{ref: ref}), nil
+	return newRenderPipeline(ref), nil
 }
 
 func (g *Device) TryCreateSampler(descriptor *SamplerDescriptor) (*Sampler, error) {
@@ -731,9 +731,9 @@ func (g *Device) TryCreateSampler(descriptor *SamplerDescriptor) (*Sampler, erro
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreateSampler(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -741,7 +741,7 @@ func (g *Device) TryCreateSampler(descriptor *SamplerDescriptor) (*Sampler, erro
 		return nil, err
 	}
 
-	return releaseOnGC(&Sampler{ref: ref}), nil
+	return newSampler(ref), nil
 }
 
 type ShaderSourceGLSL struct {
@@ -866,9 +866,9 @@ func (g *Device) TryCreateShaderModule(descriptor *ShaderModuleDescriptor) (*Sha
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreateShaderModule(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		&desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -876,7 +876,7 @@ func (g *Device) TryCreateShaderModule(descriptor *ShaderModuleDescriptor) (*Sha
 		return nil, err
 	}
 
-	return releaseOnGC(&ShaderModule{ref: ref}), nil
+	return newShaderModule(ref), nil
 }
 
 func (g *Device) TryCreateTexture(descriptor *TextureDescriptor) (*Texture, error) {
@@ -924,9 +924,9 @@ func (g *Device) TryCreateTexture(descriptor *TextureDescriptor) (*Texture, erro
 	defer errh.Done()
 
 	ref := C.go_wgpuDeviceCreateTexture(
-		g.ref,
+		g.use().ref,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		&desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -934,7 +934,7 @@ func (g *Device) TryCreateTexture(descriptor *TextureDescriptor) (*Texture, erro
 		return nil, err
 	}
 
-	return releaseOnGC(&Texture{device: g.addRef(), ref: ref}), nil
+	return newTexture(ref, g.addRef()), nil
 }
 
 func (g *Device) GetFeatures() []FeatureName {
@@ -943,7 +943,7 @@ func (g *Device) GetFeatures() []FeatureName {
 	supported := callocOne[C.WGPUSupportedFeatures]()
 	defer free(supported)
 
-	C.wgpuDeviceGetFeatures(g.ref, supported)
+	C.wgpuDeviceGetFeatures(g.use().ref, supported)
 	return takeFeatures(supported)
 }
 
@@ -956,7 +956,7 @@ func (g *Device) GetLimits() Limits {
 	defer free(nativeLimits)
 	limits.nextInChain = (*C.WGPUChainedStruct)(unsafe.Pointer(nativeLimits))
 
-	C.wgpuDeviceGetLimits(g.ref, &limits)
+	C.wgpuDeviceGetLimits(g.use().ref, &limits)
 
 	return Limits{
 		MaxTextureDimension1D:                     uint32(limits.maxTextureDimension1D),
@@ -999,19 +999,19 @@ func (g *Device) GetLimits() Limits {
 func (g *Device) GetQueue() *Queue {
 	defer runtime.KeepAlive(g)
 
-	ref := C.wgpuDeviceGetQueue(g.ref)
-	return releaseOnGC(&Queue{device: g.addRef(), ref: ref})
+	ref := C.wgpuDeviceGetQueue(g.use().ref)
+	return newQueue(ref, g.addRef())
 }
 
 func (g *Device) HasFeature(feature FeatureName) bool {
 	defer runtime.KeepAlive(g)
 
-	hasFeature := C.wgpuDeviceHasFeature(g.ref, C.WGPUFeatureName(feature))
+	hasFeature := C.wgpuDeviceHasFeature(g.use().ref, C.WGPUFeatureName(feature))
 	return goBool(hasFeature)
 }
 
 func (g *Device) Poll(wait bool, submissionIndex *uint64) (queueEmpty bool) {
 	defer runtime.KeepAlive(g)
 
-	return goBool(C.wgpuDevicePoll(g.ref, cBool(wait), (*C.WGPUSubmissionIndex)(submissionIndex)))
+	return goBool(C.wgpuDevicePoll(g.use().ref, cBool(wait), (*C.WGPUSubmissionIndex)(submissionIndex)))
 }

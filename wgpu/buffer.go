@@ -13,7 +13,7 @@ import (
 )
 
 func (p *Buffer) Destroy() {
-	C.wgpuBufferDestroy(p.ref)
+	C.wgpuBufferDestroy(p.use().ref)
 	runtime.KeepAlive(p)
 }
 
@@ -27,7 +27,7 @@ func (p *Buffer) GetMappedRange(offset, size uint) []byte {
 		size = uint(p.GetSize()) - offset
 	}
 
-	buf := C.wgpuBufferGetMappedRange(p.ref, C.size_t(offset), C.size_t(size))
+	buf := C.wgpuBufferGetMappedRange(p.use().ref, C.size_t(offset), C.size_t(size))
 	if size == 0 {
 		// wgpu-core maps an empty range to a dangling pointer (0x1), which the Go
 		// runtime aborts on when it copies a stack that holds it.
@@ -40,13 +40,13 @@ func (p *Buffer) GetMappedRange(offset, size uint) []byte {
 func (p *Buffer) GetSize() uint64 {
 	defer runtime.KeepAlive(p)
 
-	return uint64(C.wgpuBufferGetSize(p.ref))
+	return uint64(C.wgpuBufferGetSize(p.use().ref))
 }
 
 func (p *Buffer) GetUsage() BufferUsage {
 	defer runtime.KeepAlive(p)
 
-	return BufferUsage(C.wgpuBufferGetUsage(p.ref))
+	return BufferUsage(C.wgpuBufferGetUsage(p.use().ref))
 }
 
 //export gowebgpu_buffer_map_callback_go
@@ -69,9 +69,9 @@ func (p *Buffer) TryMapAsync(mode MapMode, offset uint64, size uint64, callback 
 	defer errh.Done()
 
 	C.go_wgpuBufferMapAsync(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
+		p.use().ref,
 		C.WGPUMapMode(mode),
 		C.size_t(offset),
 		C.size_t(size),
@@ -92,9 +92,9 @@ func (p *Buffer) TryUnmap() error {
 	defer errh.Done()
 
 	C.go_wgpuBufferUnmap(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
+		p.use().ref,
 	)
 
 	return errh.ToError()

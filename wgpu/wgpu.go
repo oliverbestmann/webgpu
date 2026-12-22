@@ -3,7 +3,6 @@
 package wgpu
 
 import (
-	"errors"
 	"runtime"
 )
 
@@ -119,24 +118,12 @@ func GetVersion() Version {
 }
 
 func (g *Device) addRef() C.WGPUDevice {
-	if g.ref == nil {
-		panic(errors.New("device already released"))
-	}
+	defer runtime.KeepAlive(g)
 
-	C.wgpuDeviceAddRef(g.ref)
+	ref := g.use().ref
+	C.wgpuDeviceAddRef(ref)
 
-	return g.ref
-}
-
-type releaser interface{ release() }
-
-func releaseOnGC[T releaser](value T) T {
-	runtime.SetFinalizer(value, releaseNow)
-	return value
-}
-
-func releaseNow(value releaser) {
-	value.release()
+	return ref
 }
 
 // cBool converts the given Go bool to a C.WGPUBool.

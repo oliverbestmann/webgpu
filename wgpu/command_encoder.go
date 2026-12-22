@@ -21,7 +21,7 @@ func cPassTimestampWrites(w *PassTimestampWrites) (*C.WGPUPassTimestampWrites, f
 		return nil, func() {}
 	}
 	writes := callocOne[C.WGPUPassTimestampWrites]()
-	writes.querySet = w.QuerySet.ref
+	writes.querySet = w.QuerySet.use().ref
 	writes.beginningOfPassWriteIndex = C.uint32_t(w.BeginningOfPassWriteIndex)
 	writes.endOfPassWriteIndex = C.uint32_t(w.EndOfPassWriteIndex)
 	return writes, func() { free(writes) }
@@ -43,14 +43,14 @@ func (p *CommandEncoder) BeginComputePass(descriptor *ComputePassDescriptor) *Co
 		desc.timestampWrites = timestampWrites
 	}
 
-	ref := C.wgpuCommandEncoderBeginComputePass(p.ref, &desc)
+	ref := C.wgpuCommandEncoderBeginComputePass(p.use().ref, &desc)
 	if ref == nil {
 		err := errors.New("failed to acquire ComputePassEncoder")
 		panic(wrap(err, ""))
 	}
 
-	C.wgpuDeviceAddRef(p.device)
-	return releaseOnGC(&ComputePassEncoder{device: p.device, ref: ref})
+	C.wgpuDeviceAddRef(p.use().device)
+	return newComputePassEncoder(ref, p.use().device)
 }
 
 func (p *CommandEncoder) TryBeginRenderPass(descriptor *RenderPassDescriptor) (*RenderPassEncoder, error) {
@@ -82,10 +82,10 @@ func (p *CommandEncoder) TryBeginRenderPass(descriptor *RenderPassDescriptor) (*
 					},
 				}
 				if v.View != nil {
-					colorAttachment.view = v.View.ref
+					colorAttachment.view = v.View.use().ref
 				}
 				if v.ResolveTarget != nil {
-					colorAttachment.resolveTarget = v.ResolveTarget.ref
+					colorAttachment.resolveTarget = v.ResolveTarget.use().ref
 				}
 
 				colorAttachmentsSlice[i] = colorAttachment
@@ -100,7 +100,7 @@ func (p *CommandEncoder) TryBeginRenderPass(descriptor *RenderPassDescriptor) (*
 			defer free(depthStencilAttachment)
 
 			if descriptor.DepthStencilAttachment.View != nil {
-				depthStencilAttachment.view = descriptor.DepthStencilAttachment.View.ref
+				depthStencilAttachment.view = descriptor.DepthStencilAttachment.View.use().ref
 			}
 			depthStencilAttachment.depthLoadOp = C.WGPULoadOp(descriptor.DepthStencilAttachment.DepthLoadOp)
 			depthStencilAttachment.depthStoreOp = C.WGPUStoreOp(descriptor.DepthStencilAttachment.DepthStoreOp)
@@ -122,14 +122,14 @@ func (p *CommandEncoder) TryBeginRenderPass(descriptor *RenderPassDescriptor) (*
 	errh := acquireErrorCallback()
 	defer errh.Done()
 
-	ref := C.go_wgpuCommandEncoderBeginRenderPass(p.device, errh.ToPointer(), p.ref, &desc)
+	ref := C.go_wgpuCommandEncoderBeginRenderPass(p.use().device, errh.ToPointer(), p.use().ref, &desc)
 	if err := errh.ToError(); err != nil {
 		C.wgpuRenderPassEncoderRelease(ref)
 		return nil, err
 	}
 
-	C.wgpuDeviceAddRef(p.device)
-	return releaseOnGC(&RenderPassEncoder{device: p.device, ref: ref}), nil
+	C.wgpuDeviceAddRef(p.use().device)
+	return newRenderPassEncoder(ref, p.use().device), nil
 }
 
 func (p *CommandEncoder) TryClearBuffer(buffer *Buffer, offset uint64, size uint64) error {
@@ -140,10 +140,10 @@ func (p *CommandEncoder) TryClearBuffer(buffer *Buffer, offset uint64, size uint
 	defer errh.Done()
 
 	C.go_wgpuCommandEncoderClearBuffer(
-		p.device,
+		p.use().device,
 		errh.errStr,
-		p.ref,
-		buffer.ref,
+		p.use().ref,
+		buffer.use().ref,
 		C.uint64_t(offset),
 		C.uint64_t(size),
 	)
@@ -160,12 +160,12 @@ func (p *CommandEncoder) TryCopyBufferToBuffer(source *Buffer, sourceOffset uint
 	defer errh.Done()
 
 	C.go_wgpuCommandEncoderCopyBufferToBuffer(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
-		source.ref,
+		p.use().ref,
+		source.use().ref,
 		C.uint64_t(sourceOffset),
-		destination.ref,
+		destination.use().ref,
 		C.uint64_t(destinationOffset),
 		C.uint64_t(size),
 	)
@@ -181,7 +181,7 @@ func (p *CommandEncoder) TryCopyBufferToTexture(source *TexelCopyBufferInfo, des
 	var src C.WGPUTexelCopyBufferInfo
 	if source != nil {
 		if source.Buffer != nil {
-			src.buffer = source.Buffer.ref
+			src.buffer = source.Buffer.use().ref
 		}
 		src.layout = C.WGPUTexelCopyBufferLayout{
 			offset:       C.uint64_t(source.Layout.Offset),
@@ -202,7 +202,7 @@ func (p *CommandEncoder) TryCopyBufferToTexture(source *TexelCopyBufferInfo, des
 			aspect: C.WGPUTextureAspect(destination.Aspect),
 		}
 		if destination.Texture != nil {
-			dst.texture = destination.Texture.ref
+			dst.texture = destination.Texture.use().ref
 		}
 	}
 
@@ -219,9 +219,9 @@ func (p *CommandEncoder) TryCopyBufferToTexture(source *TexelCopyBufferInfo, des
 	defer errh.Done()
 
 	C.go_wgpuCommandEncoderCopyBufferToTexture(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
+		p.use().ref,
 		&src,
 		&dst,
 		&cpySize,
@@ -247,14 +247,14 @@ func (p *CommandEncoder) TryCopyTextureToBuffer(source *TexelCopyTextureInfo, de
 			aspect: C.WGPUTextureAspect(source.Aspect),
 		}
 		if source.Texture != nil {
-			src.texture = source.Texture.ref
+			src.texture = source.Texture.use().ref
 		}
 	}
 
 	var dst C.WGPUTexelCopyBufferInfo
 	if destination != nil {
 		if destination.Buffer != nil {
-			dst.buffer = destination.Buffer.ref
+			dst.buffer = destination.Buffer.use().ref
 		}
 		dst.layout = C.WGPUTexelCopyBufferLayout{
 			offset:       C.uint64_t(destination.Layout.Offset),
@@ -276,9 +276,9 @@ func (p *CommandEncoder) TryCopyTextureToBuffer(source *TexelCopyTextureInfo, de
 	defer errh.Done()
 
 	C.go_wgpuCommandEncoderCopyTextureToBuffer(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
+		p.use().ref,
 		&src,
 		&dst,
 		&cpySize,
@@ -304,7 +304,7 @@ func (p *CommandEncoder) TryCopyTextureToTexture(source *TexelCopyTextureInfo, d
 			aspect: C.WGPUTextureAspect(source.Aspect),
 		}
 		if source.Texture != nil {
-			src.texture = source.Texture.ref
+			src.texture = source.Texture.use().ref
 		}
 	}
 
@@ -320,7 +320,7 @@ func (p *CommandEncoder) TryCopyTextureToTexture(source *TexelCopyTextureInfo, d
 			aspect: C.WGPUTextureAspect(destination.Aspect),
 		}
 		if destination.Texture != nil {
-			dst.texture = destination.Texture.ref
+			dst.texture = destination.Texture.use().ref
 		}
 	}
 
@@ -337,9 +337,9 @@ func (p *CommandEncoder) TryCopyTextureToTexture(source *TexelCopyTextureInfo, d
 	defer errh.Done()
 
 	C.go_wgpuCommandEncoderCopyTextureToTexture(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
+		p.use().ref,
 		&src,
 		&dst,
 		&cpySize,
@@ -366,9 +366,9 @@ func (p *CommandEncoder) TryFinish(descriptor *CommandBufferDescriptor) (*Comman
 	defer errh.Done()
 
 	ref := C.go_wgpuCommandEncoderFinish(
-		p.device,
+		p.use().device,
 		errh.errStr,
-		p.ref,
+		p.use().ref,
 		desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -376,7 +376,7 @@ func (p *CommandEncoder) TryFinish(descriptor *CommandBufferDescriptor) (*Comman
 		return nil, err
 	}
 
-	return releaseOnGC(&CommandBuffer{ref: ref}), nil
+	return newCommandBuffer(ref), nil
 }
 
 func (p *CommandEncoder) TryInsertDebugMarker(markerLabel string) error {
@@ -389,9 +389,9 @@ func (p *CommandEncoder) TryInsertDebugMarker(markerLabel string) error {
 	defer errh.Done()
 
 	C.go_wgpuCommandEncoderInsertDebugMarker(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
+		p.use().ref,
 		label.ToC(),
 	)
 
@@ -405,9 +405,9 @@ func (p *CommandEncoder) TryPopDebugGroup() error {
 	defer errh.Done()
 
 	C.go_wgpuCommandEncoderPopDebugGroup(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
+		p.use().ref,
 	)
 
 	return errh.ToError()
@@ -424,9 +424,9 @@ func (p *CommandEncoder) TryPushDebugGroup(groupLabel string) error {
 	labelC := label.ToC()
 
 	C.go_wgpuCommandEncoderPushDebugGroup(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
+		p.use().ref,
 		labelC,
 	)
 
@@ -442,13 +442,13 @@ func (p *CommandEncoder) TryResolveQuerySet(querySet *QuerySet, firstQuery uint3
 	defer errh.Done()
 
 	C.go_wgpuCommandEncoderResolveQuerySet(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
-		querySet.ref,
+		p.use().ref,
+		querySet.use().ref,
 		C.uint32_t(firstQuery),
 		C.uint32_t(queryCount),
-		destination.ref,
+		destination.use().ref,
 		C.uint64_t(destinationOffset),
 	)
 

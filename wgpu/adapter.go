@@ -33,7 +33,7 @@ func (g *Adapter) GetFeatures() []FeatureName {
 	supported := callocOne[C.WGPUSupportedFeatures]()
 	defer free(supported)
 
-	C.wgpuAdapterGetFeatures(g.ref, supported)
+	C.wgpuAdapterGetFeatures(g.use().ref, supported)
 	return takeFeatures(supported)
 }
 
@@ -60,7 +60,7 @@ func (g *Adapter) GetLimits() Limits {
 	defer free(nativeLimits)
 	limits.nextInChain = (*C.WGPUChainedStruct)(unsafe.Pointer(nativeLimits))
 
-	C.wgpuAdapterGetLimits(g.ref, &limits)
+	C.wgpuAdapterGetLimits(g.use().ref, &limits)
 
 	return Limits{
 		MaxTextureDimension1D:                     uint32(limits.maxTextureDimension1D),
@@ -122,7 +122,7 @@ func (g *Adapter) GetInfo() AdapterInfo {
 	info := callocOne[C.WGPUAdapterInfo]()
 	defer free(info)
 
-	C.wgpuAdapterGetInfo(g.ref, info)
+	C.wgpuAdapterGetInfo(g.use().ref, info)
 	defer C.gowebgpu_adapter_info_free_members(info)
 
 	return AdapterInfo{
@@ -140,7 +140,7 @@ func (g *Adapter) GetInfo() AdapterInfo {
 func (g *Adapter) HasFeature(feature FeatureName) bool {
 	defer runtime.KeepAlive(g)
 
-	hasFeature := C.wgpuAdapterHasFeature(g.ref, C.WGPUFeatureName(feature))
+	hasFeature := C.wgpuAdapterHasFeature(g.use().ref, C.WGPUFeatureName(feature))
 	return goBool(hasFeature)
 }
 
@@ -153,7 +153,7 @@ func gowebgpu_request_device_callback_go(status C.WGPURequestDeviceStatus, devic
 
 	cb, ok := handle.Value().(requestDeviceCb)
 	if ok {
-		device := releaseOnGC(&Device{ref: device})
+		device := newDevice(device)
 		cb(RequestDeviceStatus(status), device, C.GoStringN(message.data, C.int(message.length)))
 	}
 }
@@ -287,7 +287,7 @@ func (g *Adapter) RequestDevice(descriptor *DeviceDescriptor) (*Device, error) {
 		message = m
 	}
 	handle := newHandle(cb)
-	C.wgpuAdapterRequestDevice(g.ref, desc, C.WGPURequestDeviceCallbackInfo{
+	C.wgpuAdapterRequestDevice(g.use().ref, desc, C.WGPURequestDeviceCallbackInfo{
 		mode:      C.WGPUCallbackMode_AllowSpontaneous,
 		callback:  C.WGPURequestDeviceCallback(C.gowebgpu_request_device_callback_c),
 		userdata1: handle.ToPointer(),

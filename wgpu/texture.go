@@ -42,9 +42,9 @@ func (g *Texture) TryCreateView(descriptor *TextureViewDescriptor) (*TextureView
 	defer errh.Done()
 
 	ref := C.go_wgpuTextureCreateView(
-		g.device,
+		g.use().device,
 		errh.ToPointer(),
-		g.ref,
+		g.use().ref,
 		desc,
 	)
 	if err := errh.ToError(); err != nil {
@@ -52,58 +52,58 @@ func (g *Texture) TryCreateView(descriptor *TextureViewDescriptor) (*TextureView
 		return nil, err
 	}
 
-	return releaseOnGC(&TextureView{ref: ref}), nil
+	return newTextureView(ref), nil
 }
 
 func (g *Texture) Destroy() {
-	C.wgpuTextureDestroy(g.ref)
+	C.wgpuTextureDestroy(g.use().ref)
 	runtime.KeepAlive(g)
 }
 
 func (g *Texture) GetDepthOrArrayLayers() uint32 {
 	defer runtime.KeepAlive(g)
 
-	return uint32(C.wgpuTextureGetDepthOrArrayLayers(g.ref))
+	return uint32(C.wgpuTextureGetDepthOrArrayLayers(g.use().ref))
 }
 
 func (g *Texture) GetDimension() TextureDimension {
 	defer runtime.KeepAlive(g)
 
-	return TextureDimension(C.wgpuTextureGetDimension(g.ref))
+	return TextureDimension(C.wgpuTextureGetDimension(g.use().ref))
 }
 
 func (g *Texture) GetFormat() TextureFormat {
 	defer runtime.KeepAlive(g)
 
-	return TextureFormat(C.wgpuTextureGetFormat(g.ref))
+	return TextureFormat(C.wgpuTextureGetFormat(g.use().ref))
 }
 
 func (g *Texture) GetHeight() uint32 {
 	defer runtime.KeepAlive(g)
 
-	return uint32(C.wgpuTextureGetHeight(g.ref))
+	return uint32(C.wgpuTextureGetHeight(g.use().ref))
 }
 
 func (g *Texture) GetMipLevelCount() uint32 {
 	defer runtime.KeepAlive(g)
 
-	return uint32(C.wgpuTextureGetMipLevelCount(g.ref))
+	return uint32(C.wgpuTextureGetMipLevelCount(g.use().ref))
 }
 
 func (g *Texture) GetSampleCount() uint32 {
 	defer runtime.KeepAlive(g)
 
-	return uint32(C.wgpuTextureGetSampleCount(g.ref))
+	return uint32(C.wgpuTextureGetSampleCount(g.use().ref))
 }
 
 func (g *Texture) GetUsage() TextureUsage {
 	defer runtime.KeepAlive(g)
 
-	return TextureUsage(C.wgpuTextureGetUsage(g.ref))
+	return TextureUsage(C.wgpuTextureGetUsage(g.use().ref))
 }
 
 func (g *Texture) GetWidth() uint32 {
 	defer runtime.KeepAlive(g)
 
-	return uint32(C.wgpuTextureGetWidth(g.ref))
+	return uint32(C.wgpuTextureGetWidth(g.use().ref))
 }

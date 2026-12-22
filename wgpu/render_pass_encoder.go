@@ -12,18 +12,18 @@ import (
 )
 
 func (p *RenderPassEncoder) BeginOcclusionQuery(queryIndex uint32) {
-	C.wgpuRenderPassEncoderBeginOcclusionQuery(p.ref, C.uint32_t(queryIndex))
+	C.wgpuRenderPassEncoderBeginOcclusionQuery(p.use().ref, C.uint32_t(queryIndex))
 	runtime.KeepAlive(p)
 }
 
 func (p *RenderPassEncoder) BeginPipelineStatisticsQuery(querySet *QuerySet, queryIndex uint32) {
-	C.wgpuRenderPassEncoderBeginPipelineStatisticsQuery(p.ref, querySet.ref, C.uint32_t(queryIndex))
+	C.wgpuRenderPassEncoderBeginPipelineStatisticsQuery(p.use().ref, querySet.use().ref, C.uint32_t(queryIndex))
 	runtime.KeepAlive(p)
 	runtime.KeepAlive(querySet)
 }
 
 func (p *RenderPassEncoder) Draw(vertexCount, instanceCount, firstVertex, firstInstance uint32) {
-	C.wgpuRenderPassEncoderDraw(p.ref,
+	C.wgpuRenderPassEncoderDraw(p.use().ref,
 		C.uint32_t(vertexCount),
 		C.uint32_t(instanceCount),
 		C.uint32_t(firstVertex),
@@ -33,7 +33,7 @@ func (p *RenderPassEncoder) Draw(vertexCount, instanceCount, firstVertex, firstI
 }
 
 func (p *RenderPassEncoder) DrawIndexed(indexCount uint32, instanceCount uint32, firstIndex uint32, baseVertex int32, firstInstance uint32) {
-	C.wgpuRenderPassEncoderDrawIndexed(p.ref,
+	C.wgpuRenderPassEncoderDrawIndexed(p.use().ref,
 		C.uint32_t(indexCount),
 		C.uint32_t(instanceCount),
 		C.uint32_t(firstIndex),
@@ -44,13 +44,13 @@ func (p *RenderPassEncoder) DrawIndexed(indexCount uint32, instanceCount uint32,
 }
 
 func (p *RenderPassEncoder) DrawIndexedIndirect(indirectBuffer *Buffer, indirectOffset uint64) {
-	C.wgpuRenderPassEncoderDrawIndexedIndirect(p.ref, indirectBuffer.ref, C.uint64_t(indirectOffset))
+	C.wgpuRenderPassEncoderDrawIndexedIndirect(p.use().ref, indirectBuffer.use().ref, C.uint64_t(indirectOffset))
 	runtime.KeepAlive(p)
 	runtime.KeepAlive(indirectBuffer)
 }
 
 func (p *RenderPassEncoder) DrawIndirect(indirectBuffer *Buffer, indirectOffset uint64) {
-	C.wgpuRenderPassEncoderDrawIndirect(p.ref, indirectBuffer.ref, C.uint64_t(indirectOffset))
+	C.wgpuRenderPassEncoderDrawIndirect(p.use().ref, indirectBuffer.use().ref, C.uint64_t(indirectOffset))
 	runtime.KeepAlive(p)
 	runtime.KeepAlive(indirectBuffer)
 }
@@ -58,13 +58,15 @@ func (p *RenderPassEncoder) DrawIndirect(indirectBuffer *Buffer, indirectOffset 
 // TryEnd ends the current render pass encoder.
 // This will also release the instance, so it must not be used afterwards
 func (p *RenderPassEncoder) TryEnd() error {
+	defer runtime.KeepAlive(p)
+
 	errh := acquireErrorCallback()
 	defer errh.Done()
 
 	C.go_wgpuRenderPassEncoderEnd(
-		p.device,
+		p.use().device,
 		errh.ToPointer(),
-		p.ref,
+		p.use().ref,
 	)
 
 	// also release the render pass at this point
@@ -74,12 +76,12 @@ func (p *RenderPassEncoder) TryEnd() error {
 }
 
 func (p *RenderPassEncoder) EndOcclusionQuery() {
-	C.wgpuRenderPassEncoderEndOcclusionQuery(p.ref)
+	C.wgpuRenderPassEncoderEndOcclusionQuery(p.use().ref)
 	runtime.KeepAlive(p)
 }
 
 func (p *RenderPassEncoder) EndPipelineStatisticsQuery() {
-	C.wgpuRenderPassEncoderEndPipelineStatisticsQuery(p.ref)
+	C.wgpuRenderPassEncoderEndPipelineStatisticsQuery(p.use().ref)
 	runtime.KeepAlive(p)
 }
 
@@ -89,7 +91,7 @@ func (p *RenderPassEncoder) ExecuteBundles(bundles ...*RenderBundle) {
 
 	bundlesCount := len(bundles)
 	if bundlesCount == 0 {
-		C.wgpuRenderPassEncoderExecuteBundles(p.ref, 0, nil)
+		C.wgpuRenderPassEncoderExecuteBundles(p.use().ref, 0, nil)
 		return
 	}
 
@@ -97,17 +99,17 @@ func (p *RenderPassEncoder) ExecuteBundles(bundles ...*RenderBundle) {
 	defer free(bundlesPtr)
 
 	for i, v := range bundles {
-		bundlesSlice[i] = v.ref
+		bundlesSlice[i] = v.use().ref
 	}
 
-	C.wgpuRenderPassEncoderExecuteBundles(p.ref, C.size_t(bundlesCount), bundlesPtr)
+	C.wgpuRenderPassEncoderExecuteBundles(p.use().ref, C.size_t(bundlesCount), bundlesPtr)
 }
 
 func (p *RenderPassEncoder) InsertDebugMarker(markerLabel string) {
 	markerLabelStr := C.CString(markerLabel)
 	defer free(markerLabelStr)
 
-	C.wgpuRenderPassEncoderInsertDebugMarker(p.ref, C.WGPUStringView{
+	C.wgpuRenderPassEncoderInsertDebugMarker(p.use().ref, C.WGPUStringView{
 		data:   markerLabelStr,
 		length: C.WGPU_STRLEN,
 	})
@@ -115,7 +117,7 @@ func (p *RenderPassEncoder) InsertDebugMarker(markerLabel string) {
 }
 
 func (p *RenderPassEncoder) PopDebugGroup() {
-	C.wgpuRenderPassEncoderPopDebugGroup(p.ref)
+	C.wgpuRenderPassEncoderPopDebugGroup(p.use().ref)
 	runtime.KeepAlive(p)
 }
 
@@ -123,7 +125,7 @@ func (p *RenderPassEncoder) PushDebugGroup(groupLabel string) {
 	groupLabelStr := C.CString(groupLabel)
 	defer free(groupLabelStr)
 
-	C.wgpuRenderPassEncoderPushDebugGroup(p.ref, C.WGPUStringView{
+	C.wgpuRenderPassEncoderPushDebugGroup(p.use().ref, C.WGPUStringView{
 		data:   groupLabelStr,
 		length: C.WGPU_STRLEN,
 	})
@@ -134,17 +136,17 @@ func (p *RenderPassEncoder) SetBindGroup(groupIndex uint32, group *BindGroup, dy
 	dynamicOffsetCount := len(dynamicOffsets)
 	if dynamicOffsetCount == 0 {
 		C.wgpuRenderPassEncoderSetBindGroup(
-			p.ref,
+			p.use().ref,
 			C.uint32_t(groupIndex),
-			group.ref,
+			group.use().ref,
 			0,
 			nil,
 		)
 	} else {
 		C.wgpuRenderPassEncoderSetBindGroup(
-			p.ref,
+			p.use().ref,
 			C.uint32_t(groupIndex),
-			group.ref,
+			group.use().ref,
 			C.size_t(dynamicOffsetCount),
 			(*C.uint32_t)(unsafe.Pointer(&dynamicOffsets[0])),
 		)
@@ -160,14 +162,14 @@ func (p *RenderPassEncoder) SetBlendConstant(color *Color) {
 		b: C.double(color.B),
 		a: C.double(color.A),
 	}
-	C.wgpuRenderPassEncoderSetBlendConstant(p.ref, &c)
+	C.wgpuRenderPassEncoderSetBlendConstant(p.use().ref, &c)
 	runtime.KeepAlive(p)
 }
 
 func (p *RenderPassEncoder) SetIndexBuffer(buffer *Buffer, format IndexFormat, offset uint64, size uint64) {
 	C.wgpuRenderPassEncoderSetIndexBuffer(
-		p.ref,
-		buffer.ref,
+		p.use().ref,
+		buffer.use().ref,
 		C.WGPUIndexFormat(format),
 		C.uint64_t(offset),
 		C.uint64_t(size),
@@ -177,14 +179,14 @@ func (p *RenderPassEncoder) SetIndexBuffer(buffer *Buffer, format IndexFormat, o
 }
 
 func (p *RenderPassEncoder) SetPipeline(pipeline *RenderPipeline) {
-	C.wgpuRenderPassEncoderSetPipeline(p.ref, pipeline.ref)
+	C.wgpuRenderPassEncoderSetPipeline(p.use().ref, pipeline.use().ref)
 	runtime.KeepAlive(p)
 	runtime.KeepAlive(pipeline)
 }
 
 func (p *RenderPassEncoder) SetScissorRect(x, y, width, height uint32) {
 	C.wgpuRenderPassEncoderSetScissorRect(
-		p.ref,
+		p.use().ref,
 		C.uint32_t(x),
 		C.uint32_t(y),
 		C.uint32_t(width),
@@ -194,15 +196,15 @@ func (p *RenderPassEncoder) SetScissorRect(x, y, width, height uint32) {
 }
 
 func (p *RenderPassEncoder) SetStencilReference(reference uint32) {
-	C.wgpuRenderPassEncoderSetStencilReference(p.ref, C.uint32_t(reference))
+	C.wgpuRenderPassEncoderSetStencilReference(p.use().ref, C.uint32_t(reference))
 	runtime.KeepAlive(p)
 }
 
 func (p *RenderPassEncoder) SetVertexBuffer(slot uint32, buffer *Buffer, offset uint64, size uint64) {
 	C.wgpuRenderPassEncoderSetVertexBuffer(
-		p.ref,
+		p.use().ref,
 		C.uint32_t(slot),
-		buffer.ref,
+		buffer.use().ref,
 		C.uint64_t(offset),
 		C.uint64_t(size),
 	)
@@ -212,7 +214,7 @@ func (p *RenderPassEncoder) SetVertexBuffer(slot uint32, buffer *Buffer, offset 
 
 func (p *RenderPassEncoder) SetViewport(x, y, width, height, minDepth, maxDepth float32) {
 	C.wgpuRenderPassEncoderSetViewport(
-		p.ref,
+		p.use().ref,
 		C.float(x),
 		C.float(y),
 		C.float(width),
@@ -229,7 +231,7 @@ func (p *RenderPassEncoder) SetImmediates(offset uint32, data []byte) {
 	size := len(data)
 	if size == 0 {
 		C.wgpuRenderPassEncoderSetImmediates(
-			p.ref,
+			p.use().ref,
 			C.uint32_t(offset),
 			nil,
 			0,
@@ -238,7 +240,7 @@ func (p *RenderPassEncoder) SetImmediates(offset uint32, data []byte) {
 	}
 
 	C.wgpuRenderPassEncoderSetImmediates(
-		p.ref,
+		p.use().ref,
 		C.uint32_t(offset),
 		unsafe.Pointer(&data[0]),
 		C.size_t(size),
@@ -247,8 +249,8 @@ func (p *RenderPassEncoder) SetImmediates(offset uint32, data []byte) {
 
 func (p *RenderPassEncoder) MultiDrawIndirect(buffer *Buffer, offset uint64, count uint32) {
 	C.wgpuRenderPassEncoderMultiDrawIndirect(
-		p.ref,
-		buffer.ref,
+		p.use().ref,
+		buffer.use().ref,
 		C.uint64_t(offset),
 		C.uint32_t(count),
 	)
@@ -258,8 +260,8 @@ func (p *RenderPassEncoder) MultiDrawIndirect(buffer *Buffer, offset uint64, cou
 
 func (p *RenderPassEncoder) MultiDrawIndexedIndirect(buffer *Buffer, offset uint64, count uint32) {
 	C.wgpuRenderPassEncoderMultiDrawIndexedIndirect(
-		p.ref,
-		buffer.ref,
+		p.use().ref,
+		buffer.use().ref,
 		C.uint64_t(offset),
 		C.uint32_t(count),
 	)
@@ -269,10 +271,10 @@ func (p *RenderPassEncoder) MultiDrawIndexedIndirect(buffer *Buffer, offset uint
 
 func (p *RenderPassEncoder) MultiDrawIndirectCount(buffer *Buffer, offset uint64, countBuffer *Buffer, countBufferOffset uint64, maxCount uint32) {
 	C.wgpuRenderPassEncoderMultiDrawIndirectCount(
-		p.ref,
-		buffer.ref,
+		p.use().ref,
+		buffer.use().ref,
 		C.uint64_t(offset),
-		countBuffer.ref,
+		countBuffer.use().ref,
 		C.uint64_t(countBufferOffset),
 		C.uint32_t(maxCount),
 	)
@@ -283,10 +285,10 @@ func (p *RenderPassEncoder) MultiDrawIndirectCount(buffer *Buffer, offset uint64
 
 func (p *RenderPassEncoder) MultiDrawIndexedIndirectCount(buffer *Buffer, offset uint64, countBuffer *Buffer, countBufferOffset uint64, maxCount uint32) {
 	C.wgpuRenderPassEncoderMultiDrawIndexedIndirectCount(
-		p.ref,
-		buffer.ref,
+		p.use().ref,
+		buffer.use().ref,
 		C.uint64_t(offset),
-		countBuffer.ref,
+		countBuffer.use().ref,
 		C.uint64_t(countBufferOffset),
 		C.uint32_t(maxCount),
 	)

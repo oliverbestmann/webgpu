@@ -11,906 +11,2094 @@ import "C"
 
 import (
 	"runtime"
+	"sync"
 	"sync/atomic"
-	"unsafe"
 )
 
+// Buffer refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type Buffer struct {
+	state      *bufferState
+	generation uint64
+}
+
+type bufferState struct {
 	ref    C.WGPUBuffer
 	device C.WGPUDevice
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var bufferStates = sync.Pool{New: func() any {
+	s := new(bufferState)
+	runtime.SetFinalizer(s, (*bufferState).finalize)
+	return s
+}}
+
+func (s *bufferState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *bufferState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuBufferRelease(ref)
+	}
+	if device := s.device; device != nil {
+		s.device = nil
+		C.wgpuDeviceRelease(device)
+	}
+}
+
+// newBuffer takes ownership of the given references.
+func newBuffer(ref C.WGPUBuffer, device C.WGPUDevice) *Buffer {
+	g := new(Buffer)
+	g.init(ref, device)
+	return g
+}
+
+func (g *Buffer) init(ref C.WGPUBuffer, device C.WGPUDevice) {
+	s := bufferStates.Get().(*bufferState)
+	s.ref = ref
+	s.device = device
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *Buffer) use() *bufferState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released Buffer")
+	}
+	return g.state
 }
 
 func (g *Buffer) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *Buffer) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *Buffer) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuBufferRelease(C.WGPUBuffer(ref))
-		// do the same for the device reference
-		dev := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.device)), nil)
-		if dev != nil {
-			C.wgpuDeviceRelease(C.WGPUDevice(dev))
-		}
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	bufferStates.Put(s)
 }
 
 func (g *Buffer) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// CommandEncoder refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type CommandEncoder struct {
+	state      *commandEncoderState
+	generation uint64
+}
+
+type commandEncoderState struct {
 	ref    C.WGPUCommandEncoder
 	device C.WGPUDevice
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var commandEncoderStates = sync.Pool{New: func() any {
+	s := new(commandEncoderState)
+	runtime.SetFinalizer(s, (*commandEncoderState).finalize)
+	return s
+}}
+
+func (s *commandEncoderState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *commandEncoderState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuCommandEncoderRelease(ref)
+	}
+	if device := s.device; device != nil {
+		s.device = nil
+		C.wgpuDeviceRelease(device)
+	}
+}
+
+// newCommandEncoder takes ownership of the given references.
+func newCommandEncoder(ref C.WGPUCommandEncoder, device C.WGPUDevice) *CommandEncoder {
+	g := new(CommandEncoder)
+	g.init(ref, device)
+	return g
+}
+
+func (g *CommandEncoder) init(ref C.WGPUCommandEncoder, device C.WGPUDevice) {
+	s := commandEncoderStates.Get().(*commandEncoderState)
+	s.ref = ref
+	s.device = device
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *CommandEncoder) use() *commandEncoderState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released CommandEncoder")
+	}
+	return g.state
 }
 
 func (g *CommandEncoder) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *CommandEncoder) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *CommandEncoder) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuCommandEncoderRelease(C.WGPUCommandEncoder(ref))
-		// do the same for the device reference
-		dev := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.device)), nil)
-		if dev != nil {
-			C.wgpuDeviceRelease(C.WGPUDevice(dev))
-		}
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	commandEncoderStates.Put(s)
 }
 
 func (g *CommandEncoder) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// ComputePassEncoder refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type ComputePassEncoder struct {
+	state      *computePassEncoderState
+	generation uint64
+}
+
+type computePassEncoderState struct {
 	ref    C.WGPUComputePassEncoder
 	device C.WGPUDevice
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var computePassEncoderStates = sync.Pool{New: func() any {
+	s := new(computePassEncoderState)
+	runtime.SetFinalizer(s, (*computePassEncoderState).finalize)
+	return s
+}}
+
+func (s *computePassEncoderState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *computePassEncoderState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuComputePassEncoderRelease(ref)
+	}
+	if device := s.device; device != nil {
+		s.device = nil
+		C.wgpuDeviceRelease(device)
+	}
+}
+
+// newComputePassEncoder takes ownership of the given references.
+func newComputePassEncoder(ref C.WGPUComputePassEncoder, device C.WGPUDevice) *ComputePassEncoder {
+	g := new(ComputePassEncoder)
+	g.init(ref, device)
+	return g
+}
+
+func (g *ComputePassEncoder) init(ref C.WGPUComputePassEncoder, device C.WGPUDevice) {
+	s := computePassEncoderStates.Get().(*computePassEncoderState)
+	s.ref = ref
+	s.device = device
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *ComputePassEncoder) use() *computePassEncoderState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released ComputePassEncoder")
+	}
+	return g.state
 }
 
 func (g *ComputePassEncoder) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *ComputePassEncoder) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *ComputePassEncoder) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuComputePassEncoderRelease(C.WGPUComputePassEncoder(ref))
-		// do the same for the device reference
-		dev := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.device)), nil)
-		if dev != nil {
-			C.wgpuDeviceRelease(C.WGPUDevice(dev))
-		}
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	computePassEncoderStates.Put(s)
 }
 
 func (g *ComputePassEncoder) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// Queue refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type Queue struct {
+	state      *queueState
+	generation uint64
+}
+
+type queueState struct {
 	ref    C.WGPUQueue
 	device C.WGPUDevice
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var queueStates = sync.Pool{New: func() any {
+	s := new(queueState)
+	runtime.SetFinalizer(s, (*queueState).finalize)
+	return s
+}}
+
+func (s *queueState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *queueState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuQueueRelease(ref)
+	}
+	if device := s.device; device != nil {
+		s.device = nil
+		C.wgpuDeviceRelease(device)
+	}
+}
+
+// newQueue takes ownership of the given references.
+func newQueue(ref C.WGPUQueue, device C.WGPUDevice) *Queue {
+	g := new(Queue)
+	g.init(ref, device)
+	return g
+}
+
+func (g *Queue) init(ref C.WGPUQueue, device C.WGPUDevice) {
+	s := queueStates.Get().(*queueState)
+	s.ref = ref
+	s.device = device
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *Queue) use() *queueState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released Queue")
+	}
+	return g.state
 }
 
 func (g *Queue) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *Queue) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *Queue) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuQueueRelease(C.WGPUQueue(ref))
-		// do the same for the device reference
-		dev := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.device)), nil)
-		if dev != nil {
-			C.wgpuDeviceRelease(C.WGPUDevice(dev))
-		}
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	queueStates.Put(s)
 }
 
 func (g *Queue) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// RenderPassEncoder refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type RenderPassEncoder struct {
+	state      *renderPassEncoderState
+	generation uint64
+}
+
+type renderPassEncoderState struct {
 	ref    C.WGPURenderPassEncoder
 	device C.WGPUDevice
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var renderPassEncoderStates = sync.Pool{New: func() any {
+	s := new(renderPassEncoderState)
+	runtime.SetFinalizer(s, (*renderPassEncoderState).finalize)
+	return s
+}}
+
+func (s *renderPassEncoderState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *renderPassEncoderState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuRenderPassEncoderRelease(ref)
+	}
+	if device := s.device; device != nil {
+		s.device = nil
+		C.wgpuDeviceRelease(device)
+	}
+}
+
+// newRenderPassEncoder takes ownership of the given references.
+func newRenderPassEncoder(ref C.WGPURenderPassEncoder, device C.WGPUDevice) *RenderPassEncoder {
+	g := new(RenderPassEncoder)
+	g.init(ref, device)
+	return g
+}
+
+func (g *RenderPassEncoder) init(ref C.WGPURenderPassEncoder, device C.WGPUDevice) {
+	s := renderPassEncoderStates.Get().(*renderPassEncoderState)
+	s.ref = ref
+	s.device = device
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *RenderPassEncoder) use() *renderPassEncoderState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released RenderPassEncoder")
+	}
+	return g.state
 }
 
 func (g *RenderPassEncoder) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *RenderPassEncoder) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *RenderPassEncoder) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuRenderPassEncoderRelease(C.WGPURenderPassEncoder(ref))
-		// do the same for the device reference
-		dev := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.device)), nil)
-		if dev != nil {
-			C.wgpuDeviceRelease(C.WGPUDevice(dev))
-		}
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	renderPassEncoderStates.Put(s)
 }
 
 func (g *RenderPassEncoder) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// Surface refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type Surface struct {
+	state      *surfaceState
+	generation uint64
+}
+
+type surfaceState struct {
 	ref    C.WGPUSurface
 	device C.WGPUDevice
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var surfaceStates = sync.Pool{New: func() any {
+	s := new(surfaceState)
+	runtime.SetFinalizer(s, (*surfaceState).finalize)
+	return s
+}}
+
+func (s *surfaceState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *surfaceState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuSurfaceRelease(ref)
+	}
+	if device := s.device; device != nil {
+		s.device = nil
+		C.wgpuDeviceRelease(device)
+	}
+}
+
+// newSurface takes ownership of the given references.
+func newSurface(ref C.WGPUSurface, device C.WGPUDevice) *Surface {
+	g := new(Surface)
+	g.init(ref, device)
+	return g
+}
+
+func (g *Surface) init(ref C.WGPUSurface, device C.WGPUDevice) {
+	s := surfaceStates.Get().(*surfaceState)
+	s.ref = ref
+	s.device = device
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *Surface) use() *surfaceState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released Surface")
+	}
+	return g.state
 }
 
 func (g *Surface) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *Surface) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *Surface) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuSurfaceRelease(C.WGPUSurface(ref))
-		// do the same for the device reference
-		dev := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.device)), nil)
-		if dev != nil {
-			C.wgpuDeviceRelease(C.WGPUDevice(dev))
-		}
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	surfaceStates.Put(s)
 }
 
 func (g *Surface) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// Texture refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type Texture struct {
+	state      *textureState
+	generation uint64
+}
+
+type textureState struct {
 	ref    C.WGPUTexture
 	device C.WGPUDevice
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var textureStates = sync.Pool{New: func() any {
+	s := new(textureState)
+	runtime.SetFinalizer(s, (*textureState).finalize)
+	return s
+}}
+
+func (s *textureState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *textureState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuTextureRelease(ref)
+	}
+	if device := s.device; device != nil {
+		s.device = nil
+		C.wgpuDeviceRelease(device)
+	}
+}
+
+// newTexture takes ownership of the given references.
+func newTexture(ref C.WGPUTexture, device C.WGPUDevice) *Texture {
+	g := new(Texture)
+	g.init(ref, device)
+	return g
+}
+
+func (g *Texture) init(ref C.WGPUTexture, device C.WGPUDevice) {
+	s := textureStates.Get().(*textureState)
+	s.ref = ref
+	s.device = device
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *Texture) use() *textureState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released Texture")
+	}
+	return g.state
 }
 
 func (g *Texture) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *Texture) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *Texture) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuTextureRelease(C.WGPUTexture(ref))
-		// do the same for the device reference
-		dev := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.device)), nil)
-		if dev != nil {
-			C.wgpuDeviceRelease(C.WGPUDevice(dev))
-		}
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	textureStates.Put(s)
 }
 
 func (g *Texture) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// Adapter refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type Adapter struct {
-	ref    C.WGPUAdapter
+	state      *adapterState
+	generation uint64
+}
+
+type adapterState struct {
+	ref C.WGPUAdapter
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var adapterStates = sync.Pool{New: func() any {
+	s := new(adapterState)
+	runtime.SetFinalizer(s, (*adapterState).finalize)
+	return s
+}}
+
+func (s *adapterState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *adapterState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuAdapterRelease(ref)
+	}
+}
+
+// newAdapter takes ownership of the given references.
+func newAdapter(ref C.WGPUAdapter) *Adapter {
+	g := new(Adapter)
+	g.init(ref)
+	return g
+}
+
+func (g *Adapter) init(ref C.WGPUAdapter) {
+	s := adapterStates.Get().(*adapterState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *Adapter) use() *adapterState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released Adapter")
+	}
+	return g.state
 }
 
 func (g *Adapter) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *Adapter) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *Adapter) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuAdapterRelease(C.WGPUAdapter(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	adapterStates.Put(s)
 }
 
 func (g *Adapter) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// BindGroup refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type BindGroup struct {
-	ref    C.WGPUBindGroup
+	state      *bindGroupState
+	generation uint64
+}
+
+type bindGroupState struct {
+	ref C.WGPUBindGroup
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var bindGroupStates = sync.Pool{New: func() any {
+	s := new(bindGroupState)
+	runtime.SetFinalizer(s, (*bindGroupState).finalize)
+	return s
+}}
+
+func (s *bindGroupState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *bindGroupState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuBindGroupRelease(ref)
+	}
+}
+
+// newBindGroup takes ownership of the given references.
+func newBindGroup(ref C.WGPUBindGroup) *BindGroup {
+	g := new(BindGroup)
+	g.init(ref)
+	return g
+}
+
+func (g *BindGroup) init(ref C.WGPUBindGroup) {
+	s := bindGroupStates.Get().(*bindGroupState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *BindGroup) use() *bindGroupState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released BindGroup")
+	}
+	return g.state
 }
 
 func (g *BindGroup) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *BindGroup) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *BindGroup) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuBindGroupRelease(C.WGPUBindGroup(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	bindGroupStates.Put(s)
 }
 
 func (g *BindGroup) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// BindGroupLayout refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type BindGroupLayout struct {
-	ref    C.WGPUBindGroupLayout
+	state      *bindGroupLayoutState
+	generation uint64
+}
+
+type bindGroupLayoutState struct {
+	ref C.WGPUBindGroupLayout
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var bindGroupLayoutStates = sync.Pool{New: func() any {
+	s := new(bindGroupLayoutState)
+	runtime.SetFinalizer(s, (*bindGroupLayoutState).finalize)
+	return s
+}}
+
+func (s *bindGroupLayoutState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *bindGroupLayoutState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuBindGroupLayoutRelease(ref)
+	}
+}
+
+// newBindGroupLayout takes ownership of the given references.
+func newBindGroupLayout(ref C.WGPUBindGroupLayout) *BindGroupLayout {
+	g := new(BindGroupLayout)
+	g.init(ref)
+	return g
+}
+
+func (g *BindGroupLayout) init(ref C.WGPUBindGroupLayout) {
+	s := bindGroupLayoutStates.Get().(*bindGroupLayoutState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *BindGroupLayout) use() *bindGroupLayoutState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released BindGroupLayout")
+	}
+	return g.state
 }
 
 func (g *BindGroupLayout) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *BindGroupLayout) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *BindGroupLayout) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuBindGroupLayoutRelease(C.WGPUBindGroupLayout(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	bindGroupLayoutStates.Put(s)
 }
 
 func (g *BindGroupLayout) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// CommandBuffer refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type CommandBuffer struct {
-	ref    C.WGPUCommandBuffer
+	state      *commandBufferState
+	generation uint64
+}
+
+type commandBufferState struct {
+	ref C.WGPUCommandBuffer
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var commandBufferStates = sync.Pool{New: func() any {
+	s := new(commandBufferState)
+	runtime.SetFinalizer(s, (*commandBufferState).finalize)
+	return s
+}}
+
+func (s *commandBufferState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *commandBufferState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuCommandBufferRelease(ref)
+	}
+}
+
+// newCommandBuffer takes ownership of the given references.
+func newCommandBuffer(ref C.WGPUCommandBuffer) *CommandBuffer {
+	g := new(CommandBuffer)
+	g.init(ref)
+	return g
+}
+
+func (g *CommandBuffer) init(ref C.WGPUCommandBuffer) {
+	s := commandBufferStates.Get().(*commandBufferState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *CommandBuffer) use() *commandBufferState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released CommandBuffer")
+	}
+	return g.state
 }
 
 func (g *CommandBuffer) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *CommandBuffer) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *CommandBuffer) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuCommandBufferRelease(C.WGPUCommandBuffer(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	commandBufferStates.Put(s)
 }
 
 func (g *CommandBuffer) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// ComputePipeline refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type ComputePipeline struct {
-	ref    C.WGPUComputePipeline
+	state      *computePipelineState
+	generation uint64
+}
+
+type computePipelineState struct {
+	ref C.WGPUComputePipeline
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var computePipelineStates = sync.Pool{New: func() any {
+	s := new(computePipelineState)
+	runtime.SetFinalizer(s, (*computePipelineState).finalize)
+	return s
+}}
+
+func (s *computePipelineState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *computePipelineState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuComputePipelineRelease(ref)
+	}
+}
+
+// newComputePipeline takes ownership of the given references.
+func newComputePipeline(ref C.WGPUComputePipeline) *ComputePipeline {
+	g := new(ComputePipeline)
+	g.init(ref)
+	return g
+}
+
+func (g *ComputePipeline) init(ref C.WGPUComputePipeline) {
+	s := computePipelineStates.Get().(*computePipelineState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *ComputePipeline) use() *computePipelineState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released ComputePipeline")
+	}
+	return g.state
 }
 
 func (g *ComputePipeline) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *ComputePipeline) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *ComputePipeline) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuComputePipelineRelease(C.WGPUComputePipeline(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	computePipelineStates.Put(s)
 }
 
 func (g *ComputePipeline) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// Device refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type Device struct {
-	ref    C.WGPUDevice
+	state      *deviceState
+	generation uint64
+}
+
+type deviceState struct {
+	ref C.WGPUDevice
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var deviceStates = sync.Pool{New: func() any {
+	s := new(deviceState)
+	runtime.SetFinalizer(s, (*deviceState).finalize)
+	return s
+}}
+
+func (s *deviceState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *deviceState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuDeviceRelease(ref)
+	}
+}
+
+// newDevice takes ownership of the given references.
+func newDevice(ref C.WGPUDevice) *Device {
+	g := new(Device)
+	g.init(ref)
+	return g
+}
+
+func (g *Device) init(ref C.WGPUDevice) {
+	s := deviceStates.Get().(*deviceState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *Device) use() *deviceState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released Device")
+	}
+	return g.state
 }
 
 func (g *Device) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *Device) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *Device) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuDeviceRelease(C.WGPUDevice(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	deviceStates.Put(s)
 }
 
 func (g *Device) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// Instance refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type Instance struct {
-	ref    C.WGPUInstance
+	state      *instanceState
+	generation uint64
+}
+
+type instanceState struct {
+	ref C.WGPUInstance
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var instanceStates = sync.Pool{New: func() any {
+	s := new(instanceState)
+	runtime.SetFinalizer(s, (*instanceState).finalize)
+	return s
+}}
+
+func (s *instanceState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *instanceState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuInstanceRelease(ref)
+	}
+}
+
+// newInstance takes ownership of the given references.
+func newInstance(ref C.WGPUInstance) *Instance {
+	g := new(Instance)
+	g.init(ref)
+	return g
+}
+
+func (g *Instance) init(ref C.WGPUInstance) {
+	s := instanceStates.Get().(*instanceState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *Instance) use() *instanceState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released Instance")
+	}
+	return g.state
 }
 
 func (g *Instance) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *Instance) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *Instance) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuInstanceRelease(C.WGPUInstance(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	instanceStates.Put(s)
 }
 
 func (g *Instance) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// PipelineLayout refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type PipelineLayout struct {
-	ref    C.WGPUPipelineLayout
+	state      *pipelineLayoutState
+	generation uint64
+}
+
+type pipelineLayoutState struct {
+	ref C.WGPUPipelineLayout
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var pipelineLayoutStates = sync.Pool{New: func() any {
+	s := new(pipelineLayoutState)
+	runtime.SetFinalizer(s, (*pipelineLayoutState).finalize)
+	return s
+}}
+
+func (s *pipelineLayoutState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *pipelineLayoutState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuPipelineLayoutRelease(ref)
+	}
+}
+
+// newPipelineLayout takes ownership of the given references.
+func newPipelineLayout(ref C.WGPUPipelineLayout) *PipelineLayout {
+	g := new(PipelineLayout)
+	g.init(ref)
+	return g
+}
+
+func (g *PipelineLayout) init(ref C.WGPUPipelineLayout) {
+	s := pipelineLayoutStates.Get().(*pipelineLayoutState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *PipelineLayout) use() *pipelineLayoutState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released PipelineLayout")
+	}
+	return g.state
 }
 
 func (g *PipelineLayout) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *PipelineLayout) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *PipelineLayout) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuPipelineLayoutRelease(C.WGPUPipelineLayout(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	pipelineLayoutStates.Put(s)
 }
 
 func (g *PipelineLayout) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// QuerySet refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type QuerySet struct {
-	ref    C.WGPUQuerySet
+	state      *querySetState
+	generation uint64
+}
+
+type querySetState struct {
+	ref C.WGPUQuerySet
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var querySetStates = sync.Pool{New: func() any {
+	s := new(querySetState)
+	runtime.SetFinalizer(s, (*querySetState).finalize)
+	return s
+}}
+
+func (s *querySetState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *querySetState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuQuerySetRelease(ref)
+	}
+}
+
+// newQuerySet takes ownership of the given references.
+func newQuerySet(ref C.WGPUQuerySet) *QuerySet {
+	g := new(QuerySet)
+	g.init(ref)
+	return g
+}
+
+func (g *QuerySet) init(ref C.WGPUQuerySet) {
+	s := querySetStates.Get().(*querySetState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *QuerySet) use() *querySetState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released QuerySet")
+	}
+	return g.state
 }
 
 func (g *QuerySet) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *QuerySet) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *QuerySet) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuQuerySetRelease(C.WGPUQuerySet(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	querySetStates.Put(s)
 }
 
 func (g *QuerySet) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// RenderBundle refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type RenderBundle struct {
-	ref    C.WGPURenderBundle
+	state      *renderBundleState
+	generation uint64
+}
+
+type renderBundleState struct {
+	ref C.WGPURenderBundle
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var renderBundleStates = sync.Pool{New: func() any {
+	s := new(renderBundleState)
+	runtime.SetFinalizer(s, (*renderBundleState).finalize)
+	return s
+}}
+
+func (s *renderBundleState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *renderBundleState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuRenderBundleRelease(ref)
+	}
+}
+
+// newRenderBundle takes ownership of the given references.
+func newRenderBundle(ref C.WGPURenderBundle) *RenderBundle {
+	g := new(RenderBundle)
+	g.init(ref)
+	return g
+}
+
+func (g *RenderBundle) init(ref C.WGPURenderBundle) {
+	s := renderBundleStates.Get().(*renderBundleState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *RenderBundle) use() *renderBundleState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released RenderBundle")
+	}
+	return g.state
 }
 
 func (g *RenderBundle) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *RenderBundle) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *RenderBundle) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuRenderBundleRelease(C.WGPURenderBundle(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	renderBundleStates.Put(s)
 }
 
 func (g *RenderBundle) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// RenderBundleEncoder refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type RenderBundleEncoder struct {
-	ref    C.WGPURenderBundleEncoder
+	state      *renderBundleEncoderState
+	generation uint64
+}
+
+type renderBundleEncoderState struct {
+	ref C.WGPURenderBundleEncoder
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var renderBundleEncoderStates = sync.Pool{New: func() any {
+	s := new(renderBundleEncoderState)
+	runtime.SetFinalizer(s, (*renderBundleEncoderState).finalize)
+	return s
+}}
+
+func (s *renderBundleEncoderState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *renderBundleEncoderState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuRenderBundleEncoderRelease(ref)
+	}
+}
+
+// newRenderBundleEncoder takes ownership of the given references.
+func newRenderBundleEncoder(ref C.WGPURenderBundleEncoder) *RenderBundleEncoder {
+	g := new(RenderBundleEncoder)
+	g.init(ref)
+	return g
+}
+
+func (g *RenderBundleEncoder) init(ref C.WGPURenderBundleEncoder) {
+	s := renderBundleEncoderStates.Get().(*renderBundleEncoderState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *RenderBundleEncoder) use() *renderBundleEncoderState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released RenderBundleEncoder")
+	}
+	return g.state
 }
 
 func (g *RenderBundleEncoder) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *RenderBundleEncoder) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *RenderBundleEncoder) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuRenderBundleEncoderRelease(C.WGPURenderBundleEncoder(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	renderBundleEncoderStates.Put(s)
 }
 
 func (g *RenderBundleEncoder) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// RenderPipeline refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type RenderPipeline struct {
-	ref    C.WGPURenderPipeline
+	state      *renderPipelineState
+	generation uint64
+}
+
+type renderPipelineState struct {
+	ref C.WGPURenderPipeline
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var renderPipelineStates = sync.Pool{New: func() any {
+	s := new(renderPipelineState)
+	runtime.SetFinalizer(s, (*renderPipelineState).finalize)
+	return s
+}}
+
+func (s *renderPipelineState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *renderPipelineState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuRenderPipelineRelease(ref)
+	}
+}
+
+// newRenderPipeline takes ownership of the given references.
+func newRenderPipeline(ref C.WGPURenderPipeline) *RenderPipeline {
+	g := new(RenderPipeline)
+	g.init(ref)
+	return g
+}
+
+func (g *RenderPipeline) init(ref C.WGPURenderPipeline) {
+	s := renderPipelineStates.Get().(*renderPipelineState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *RenderPipeline) use() *renderPipelineState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released RenderPipeline")
+	}
+	return g.state
 }
 
 func (g *RenderPipeline) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *RenderPipeline) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *RenderPipeline) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuRenderPipelineRelease(C.WGPURenderPipeline(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	renderPipelineStates.Put(s)
 }
 
 func (g *RenderPipeline) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// Sampler refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type Sampler struct {
-	ref    C.WGPUSampler
+	state      *samplerState
+	generation uint64
+}
+
+type samplerState struct {
+	ref C.WGPUSampler
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var samplerStates = sync.Pool{New: func() any {
+	s := new(samplerState)
+	runtime.SetFinalizer(s, (*samplerState).finalize)
+	return s
+}}
+
+func (s *samplerState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *samplerState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuSamplerRelease(ref)
+	}
+}
+
+// newSampler takes ownership of the given references.
+func newSampler(ref C.WGPUSampler) *Sampler {
+	g := new(Sampler)
+	g.init(ref)
+	return g
+}
+
+func (g *Sampler) init(ref C.WGPUSampler) {
+	s := samplerStates.Get().(*samplerState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *Sampler) use() *samplerState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released Sampler")
+	}
+	return g.state
 }
 
 func (g *Sampler) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *Sampler) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *Sampler) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuSamplerRelease(C.WGPUSampler(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	samplerStates.Put(s)
 }
 
 func (g *Sampler) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// ShaderModule refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type ShaderModule struct {
-	ref    C.WGPUShaderModule
+	state      *shaderModuleState
+	generation uint64
+}
+
+type shaderModuleState struct {
+	ref C.WGPUShaderModule
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
+}
+
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var shaderModuleStates = sync.Pool{New: func() any {
+	s := new(shaderModuleState)
+	runtime.SetFinalizer(s, (*shaderModuleState).finalize)
+	return s
+}}
+
+func (s *shaderModuleState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *shaderModuleState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuShaderModuleRelease(ref)
+	}
+}
+
+// newShaderModule takes ownership of the given references.
+func newShaderModule(ref C.WGPUShaderModule) *ShaderModule {
+	g := new(ShaderModule)
+	g.init(ref)
+	return g
+}
+
+func (g *ShaderModule) init(ref C.WGPUShaderModule) {
+	s := shaderModuleStates.Get().(*shaderModuleState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *ShaderModule) use() *shaderModuleState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released ShaderModule")
+	}
+	return g.state
 }
 
 func (g *ShaderModule) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *ShaderModule) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *ShaderModule) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuShaderModuleRelease(C.WGPUShaderModule(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	shaderModuleStates.Put(s)
 }
 
 func (g *ShaderModule) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
 
+// TextureView refers to a pooled state that owns the C object. It is only valid as
+// long as the state is on the same generation. This way all copies of a released
+// object are invalid, even if the state was already reused for another object.
 type TextureView struct {
-	ref    C.WGPUTextureView
+	state      *textureViewState
+	generation uint64
+}
+
+type textureViewState struct {
+	ref C.WGPUTextureView
+	// generation is incremented on every release
+	generation atomic.Uint64
+	// keepOnGC stops the garbage collector from releasing the object
+	keepOnGC bool
+	// shared makes Release a no-op, so the state never gets back to the pool
 	shared bool
 }
 
+// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+// object is not released manually, its state is lost for the pool.
+var textureViewStates = sync.Pool{New: func() any {
+	s := new(textureViewState)
+	runtime.SetFinalizer(s, (*textureViewState).finalize)
+	return s
+}}
+
+func (s *textureViewState) finalize() {
+	if !s.keepOnGC {
+		s.release()
+	}
+}
+
+func (s *textureViewState) release() {
+	if ref := s.ref; ref != nil {
+		s.ref = nil
+		C.wgpuTextureViewRelease(ref)
+	}
+}
+
+// newTextureView takes ownership of the given references.
+func newTextureView(ref C.WGPUTextureView) *TextureView {
+	g := new(TextureView)
+	g.init(ref)
+	return g
+}
+
+func (g *TextureView) init(ref C.WGPUTextureView) {
+	s := textureViewStates.Get().(*textureViewState)
+	s.ref = ref
+	g.state, g.generation = s, s.generation.Load()
+}
+
+// use returns the state of a valid object and panics otherwise. The caller must keep
+// the object alive with runtime.KeepAlive until the C call returned.
+func (g *TextureView) use() *textureViewState {
+	if !g.IsValid() {
+		panic("wgpu: use of a nil or released TextureView")
+	}
+	return g.state
+}
+
 func (g *TextureView) IsValid() bool {
-	return g != nil && g.ref != nil
+	return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
 }
 
 func (g *TextureView) Release() {
-	if g == nil || g.ref == nil {
+	if g == nil || g.state == nil {
 		return
 	}
 
 	// if this is shared, we should not be able to release it manually
-	if g.shared {
+	s := g.state
+	if s.generation.Load() != g.generation || s.shared {
 		return
 	}
 
-	// we manually release this object, remove the finalizer, no
-	// need to run release on gc again
-	runtime.SetFinalizer(g, nil)
-
-	g.release()
-}
-
-func (g *TextureView) release() {
-	// exchange the pointer with nil
-	ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-	if ref != nil {
-		// release the pointer if we got a non-nil value
-		C.wgpuTextureViewRelease(C.WGPUTextureView(ref))
+	// only the first release of this generation wins
+	if !s.generation.CompareAndSwap(g.generation, g.generation+1) {
+		return
 	}
+
+	s.release()
+	s.keepOnGC = false
+	textureViewStates.Put(s)
 }
 
 func (g *TextureView) markShared() {
-	g.shared = true
+	// a stale reference must not affect the object that reuses the state
+	if g.IsValid() {
+		g.state.shared = true
+	}
 }
