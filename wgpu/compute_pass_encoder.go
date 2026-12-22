@@ -10,18 +10,18 @@ import (
 )
 
 func (p *ComputePassEncoder) BeginPipelineStatisticsQuery(querySet *QuerySet, queryIndex uint32) {
-	C.wgpuComputePassEncoderBeginPipelineStatisticsQuery(p.ref, querySet.ref, C.uint32_t(queryIndex))
+	C.wgpuComputePassEncoderBeginPipelineStatisticsQuery(p.use().ref, querySet.use().ref, C.uint32_t(queryIndex))
 	runtime.KeepAlive(p)
 	runtime.KeepAlive(querySet)
 }
 
 func (p *ComputePassEncoder) DispatchWorkgroups(workgroupCountX, workgroupCountY, workgroupCountZ uint32) {
-	C.wgpuComputePassEncoderDispatchWorkgroups(p.ref, C.uint32_t(workgroupCountX), C.uint32_t(workgroupCountY), C.uint32_t(workgroupCountZ))
+	C.wgpuComputePassEncoderDispatchWorkgroups(p.use().ref, C.uint32_t(workgroupCountX), C.uint32_t(workgroupCountY), C.uint32_t(workgroupCountZ))
 	runtime.KeepAlive(p)
 }
 
 func (p *ComputePassEncoder) DispatchWorkgroupsIndirect(indirectBuffer *Buffer, indirectOffset uint64) {
-	C.wgpuComputePassEncoderDispatchWorkgroupsIndirect(p.ref, indirectBuffer.ref, C.uint64_t(indirectOffset))
+	C.wgpuComputePassEncoderDispatchWorkgroupsIndirect(p.use().ref, indirectBuffer.use().ref, C.uint64_t(indirectOffset))
 	runtime.KeepAlive(p)
 	runtime.KeepAlive(indirectBuffer)
 }
@@ -32,12 +32,12 @@ func (p *ComputePassEncoder) TryEnd() error {
 	errh := acquireErrorCallback()
 	defer errh.Done()
 
-	C.go_wgpuComputePassEncoderEnd(p.device, errh.ToPointer(), p.ref)
+	C.go_wgpuComputePassEncoderEnd(p.use().device, errh.ToPointer(), p.use().ref)
 	return errh.ToError()
 }
 
 func (p *ComputePassEncoder) EndPipelineStatisticsQuery() {
-	C.wgpuComputePassEncoderEndPipelineStatisticsQuery(p.ref)
+	C.wgpuComputePassEncoderEndPipelineStatisticsQuery(p.use().ref)
 	runtime.KeepAlive(p)
 }
 
@@ -45,12 +45,12 @@ func (p *ComputePassEncoder) InsertDebugMarker(markerLabel string) {
 	label := stringViewOf(markerLabel)
 	defer label.Release()
 
-	C.wgpuComputePassEncoderInsertDebugMarker(p.ref, label.ToC())
+	C.wgpuComputePassEncoderInsertDebugMarker(p.use().ref, label.ToC())
 	runtime.KeepAlive(p)
 }
 
 func (p *ComputePassEncoder) PopDebugGroup() {
-	C.wgpuComputePassEncoderPopDebugGroup(p.ref)
+	C.wgpuComputePassEncoderPopDebugGroup(p.use().ref)
 	runtime.KeepAlive(p)
 }
 
@@ -58,17 +58,17 @@ func (p *ComputePassEncoder) PushDebugGroup(groupLabel string) {
 	label := stringViewOf(groupLabel)
 	defer label.Release()
 
-	C.wgpuComputePassEncoderPushDebugGroup(p.ref, label.ToC())
+	C.wgpuComputePassEncoderPushDebugGroup(p.use().ref, label.ToC())
 	runtime.KeepAlive(p)
 }
 
 func (p *ComputePassEncoder) SetBindGroup(groupIndex uint32, group *BindGroup, dynamicOffsets []uint32) {
 	dynamicOffsetCount := len(dynamicOffsets)
 	if dynamicOffsetCount == 0 {
-		C.wgpuComputePassEncoderSetBindGroup(p.ref, C.uint32_t(groupIndex), group.ref, 0, nil)
+		C.wgpuComputePassEncoderSetBindGroup(p.use().ref, C.uint32_t(groupIndex), group.use().ref, 0, nil)
 	} else {
 		C.wgpuComputePassEncoderSetBindGroup(
-			p.ref, C.uint32_t(groupIndex), group.ref,
+			p.use().ref, C.uint32_t(groupIndex), group.use().ref,
 			C.size_t(dynamicOffsetCount), (*C.uint32_t)(unsafe.Pointer(&dynamicOffsets[0])),
 		)
 	}
@@ -77,7 +77,7 @@ func (p *ComputePassEncoder) SetBindGroup(groupIndex uint32, group *BindGroup, d
 }
 
 func (p *ComputePassEncoder) SetPipeline(pipeline *ComputePipeline) {
-	C.wgpuComputePassEncoderSetPipeline(p.ref, pipeline.ref)
+	C.wgpuComputePassEncoderSetPipeline(p.use().ref, pipeline.use().ref)
 	runtime.KeepAlive(p)
 	runtime.KeepAlive(pipeline)
 }

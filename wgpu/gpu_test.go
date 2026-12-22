@@ -17,6 +17,12 @@ func newTestDevice(t testing.TB) (*Device, *Queue) {
 	instance := CreateInstance(nil)
 	t.Cleanup(instance.Release)
 
+	return newTestDeviceOf(t, instance)
+}
+
+func newTestDeviceOf(t testing.TB, instance *Instance) (*Device, *Queue) {
+	t.Helper()
+
 	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{
 		ForceFallbackAdapter: true,
 	})
