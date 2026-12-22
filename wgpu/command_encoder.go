@@ -27,7 +27,8 @@ func cPassTimestampWrites(w *PassTimestampWrites) (*C.WGPUPassTimestampWrites, f
 	return writes, func() { free(writes) }
 }
 
-func (p *CommandEncoder) BeginComputePass(descriptor *ComputePassDescriptor) *ComputePassEncoder {
+//go:noinline
+func (p *CommandEncoder) initComputePass(pass *ComputePassEncoder, descriptor *ComputePassDescriptor) {
 	defer runtime.KeepAlive(p)
 	defer runtime.KeepAlive(descriptor)
 
@@ -50,10 +51,11 @@ func (p *CommandEncoder) BeginComputePass(descriptor *ComputePassDescriptor) *Co
 	}
 
 	C.wgpuDeviceAddRef(p.use().device)
-	return newComputePassEncoder(ref, p.use().device)
+	pass.init(ref, p.use().device)
 }
 
-func (p *CommandEncoder) TryBeginRenderPass(descriptor *RenderPassDescriptor) (*RenderPassEncoder, error) {
+//go:noinline
+func (p *CommandEncoder) initRenderPass(pass *RenderPassEncoder, descriptor *RenderPassDescriptor) error {
 	defer runtime.KeepAlive(p)
 	defer runtime.KeepAlive(descriptor)
 
@@ -125,11 +127,13 @@ func (p *CommandEncoder) TryBeginRenderPass(descriptor *RenderPassDescriptor) (*
 	ref := C.go_wgpuCommandEncoderBeginRenderPass(p.use().device, errh.ToPointer(), p.use().ref, &desc)
 	if err := errh.ToError(); err != nil {
 		C.wgpuRenderPassEncoderRelease(ref)
-		return nil, err
+		return err
 	}
 
 	C.wgpuDeviceAddRef(p.use().device)
-	return newRenderPassEncoder(ref, p.use().device), nil
+	pass.init(ref, p.use().device)
+
+	return nil
 }
 
 func (p *CommandEncoder) TryClearBuffer(buffer *Buffer, offset uint64, size uint64) error {
@@ -348,7 +352,8 @@ func (p *CommandEncoder) TryCopyTextureToTexture(source *TexelCopyTextureInfo, d
 	return errh.ToError()
 }
 
-func (p *CommandEncoder) TryFinish(descriptor *CommandBufferDescriptor) (*CommandBuffer, error) {
+//go:noinline
+func (p *CommandEncoder) initCommandBuffer(commands *CommandBuffer, descriptor *CommandBufferDescriptor) error {
 	defer runtime.KeepAlive(p)
 
 	var desc *C.WGPUCommandBufferDescriptor
@@ -373,10 +378,12 @@ func (p *CommandEncoder) TryFinish(descriptor *CommandBufferDescriptor) (*Comman
 	)
 	if err := errh.ToError(); err != nil {
 		C.wgpuCommandBufferRelease(ref)
-		return nil, err
+		return err
 	}
 
-	return newCommandBuffer(ref), nil
+	commands.init(ref)
+
+	return nil
 }
 
 func (p *CommandEncoder) TryInsertDebugMarker(markerLabel string) error {
