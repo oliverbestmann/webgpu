@@ -131,7 +131,6 @@ func main() {
 	computePass.SetBindGroup(0, bindGroup, nil)
 	computePass.DispatchWorkgroups(uint32(len(numbers)), 1, 1)
 	computePass.TryEnd()
-	computePass.Release() // <- must call this before doing submit: https://github.com/gfx-rs/wgpu/issues/6145 https://github.com/gfx-rs/wgpu-native/issues/412
 
 	encoder.TryCopyBufferToBuffer(storageBuffer, 0, stagingBuffer, 0, size)
 

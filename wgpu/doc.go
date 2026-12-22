@@ -14,7 +14,11 @@
 // To handle this case, this package also offers a way to manually release resources.
 // Each wgpu object has a Release() method. Once called, it will immediately release
 // the underlaying wgpu object. It is okay to call Release() on an already released
-// instance.
+// instance. Every other method panics if you call it on a released instance.
+//
+// Objects for recording commands can only be used once, so these calls release them for you:
+// End releases the pass, Finish releases the command encoder, and Submit releases the
+// command buffers. You only need to call Release() on them if you abandon the recording.
 //
 // Sometimes you want to hand out wgpu objects from your code that the caller is not supposed
 // to release, e.g. for caching. You can mark those instances as "shared" by calling the

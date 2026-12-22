@@ -335,7 +335,6 @@ func (s *State) Render() error {
 	computePass.SetBindGroup(0, s.particleBindGroups[s.frameNum%2], nil)
 	computePass.DispatchWorkgroups(s.workGroupCount, 1, 1)
 	computePass.TryEnd()
-	computePass.Release() // must release immediately
 
 	renderPass := commandEncoder.BeginRenderPass(&wgpu.RenderPassDescriptor{
 		ColorAttachments: []wgpu.RenderPassColorAttachment{

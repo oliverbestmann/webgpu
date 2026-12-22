@@ -57,6 +57,7 @@ func (p *RenderPassEncoder) DrawIndirect(indirectBuffer *Buffer, indirectOffset 
 
 // TryEnd ends the current render pass encoder.
 // This will also release the instance, so it must not be used afterwards
+// TryEnd ends the pass and releases it, even if it returns an error.
 func (p *RenderPassEncoder) TryEnd() error {
 	defer runtime.KeepAlive(p)
 
@@ -68,8 +69,6 @@ func (p *RenderPassEncoder) TryEnd() error {
 		errh.ToPointer(),
 		p.use().ref,
 	)
-
-	// also release the render pass at this point
 	p.Release()
 
 	return errh.ToError()

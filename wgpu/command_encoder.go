@@ -376,6 +376,8 @@ func (p *CommandEncoder) initCommandBuffer(commands *CommandBuffer, descriptor *
 		p.use().ref,
 		desc,
 	)
+	p.Release()
+
 	if err := errh.ToError(); err != nil {
 		C.wgpuCommandBufferRelease(ref)
 		return err

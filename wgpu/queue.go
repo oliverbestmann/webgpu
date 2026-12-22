@@ -43,6 +43,7 @@ func (p *Queue) OnSubmittedWorkDone(callback QueueWorkDoneCallback) {
 	runtime.KeepAlive(p)
 }
 
+// Submit submits the command buffers and releases them, as they can only be submitted once.
 func (p *Queue) Submit(commands ...*CommandBuffer) (submissionIndex SubmissionIndex) {
 	defer runtime.KeepAlive(p)
 	defer runtime.KeepAlive(commands)
@@ -65,6 +66,10 @@ func (p *Queue) Submit(commands ...*CommandBuffer) (submissionIndex SubmissionIn
 		C.size_t(commandCount),
 		commandRefs,
 	)
+	for _, v := range commands {
+		v.Release()
+	}
+
 	return SubmissionIndex(r)
 }
 
