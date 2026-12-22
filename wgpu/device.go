@@ -210,7 +210,8 @@ func (g *Device) TryCreateBuffer(descriptor *BufferDescriptor) (*Buffer, error) 
 	return newBuffer(ref, g.addRef()), nil
 }
 
-func (g *Device) TryCreateCommandEncoder(descriptor *CommandEncoderDescriptor) (*CommandEncoder, error) {
+//go:noinline
+func (g *Device) initCommandEncoder(encoder *CommandEncoder, descriptor *CommandEncoderDescriptor) error {
 	defer runtime.KeepAlive(g)
 
 	var desc C.WGPUCommandEncoderDescriptor
@@ -232,10 +233,12 @@ func (g *Device) TryCreateCommandEncoder(descriptor *CommandEncoderDescriptor) (
 	)
 	if err := errh.ToError(); err != nil {
 		C.wgpuCommandEncoderRelease(ref)
-		return nil, err
+		return err
 	}
 
-	return newCommandEncoder(ref, g.addRef()), nil
+	encoder.init(ref, g.addRef())
+
+	return nil
 }
 
 type ComputePipelineDescriptor struct {

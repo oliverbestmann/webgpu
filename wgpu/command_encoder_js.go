@@ -2,22 +2,13 @@
 
 package wgpu
 
-// BeginRenderPass as described:
-// https://gpuweb.github.io/gpuweb/#dom-gpucommandencoder-beginrenderpass
-func (g *CommandEncoder) TryBeginRenderPass(descriptor *RenderPassDescriptor) (*RenderPassEncoder, error) {
-	jsRenderPass := g.jsValue.Call("beginRenderPass", pointerToJS(descriptor))
-	return &RenderPassEncoder{jsValue: jsRenderPass}, nil
+func (g *CommandEncoder) initRenderPass(pass *RenderPassEncoder, descriptor *RenderPassDescriptor) error {
+	pass.jsValue = g.jsValue.Call("beginRenderPass", pointerToJS(descriptor))
+	return nil
 }
 
-// BeginComputePass as described:
-// https://gpuweb.github.io/gpuweb/#dom-gpucommandencoder-begincomputepass
-func (g *CommandEncoder) BeginComputePass(descriptor *ComputePassDescriptor) *ComputePassEncoder {
-	params := make([]any, 1)
-	params[0] = pointerToJS(descriptor)
-	jsComputePass := g.jsValue.Call("beginComputePass", params...)
-	return &ComputePassEncoder{
-		jsValue: jsComputePass,
-	}
+func (g *CommandEncoder) initComputePass(pass *ComputePassEncoder, descriptor *ComputePassDescriptor) {
+	pass.jsValue = g.jsValue.Call("beginComputePass", pointerToJS(descriptor))
 }
 
 // TryCopyBufferToBuffer as described:
@@ -52,14 +43,10 @@ func (g *CommandEncoder) TryCopyTextureToTexture(source *TexelCopyTextureInfo, d
 	return nil
 }
 
-// TryFinish as described:
-// https://gpuweb.github.io/gpuweb/#dom-gpucommandencoder-finish
-func (g *CommandEncoder) TryFinish(descriptor *CommandBufferDescriptor) (_ *CommandBuffer, err error) {
+func (g *CommandEncoder) initCommandBuffer(commands *CommandBuffer, descriptor *CommandBufferDescriptor) (err error) {
 	defer handleJsException(&err)
-	jsBuffer := g.jsValue.Call("finish", pointerToJS(descriptor))
-	return &CommandBuffer{
-		jsValue: jsBuffer,
-	}, nil
+	commands.jsValue = g.jsValue.Call("finish", pointerToJS(descriptor))
+	return nil
 }
 
 func (g *CommandEncoder) TryClearBuffer(buffer *Buffer, offset uint64, size uint64) (err error) {

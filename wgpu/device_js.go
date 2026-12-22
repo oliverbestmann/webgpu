@@ -18,13 +18,11 @@ func (g *Device) TryCreateQuerySet(descriptor *QuerySetDescriptor) (_ *QuerySet,
 	return &QuerySet{jsQuerySet}, nil
 }
 
-// TryCreateCommandEncoder as described:
-// https://gpuweb.github.io/gpuweb/#dom-gpudevice-createcommandencoder
-func (g *Device) TryCreateCommandEncoder(descriptor *CommandEncoderDescriptor) (_ *CommandEncoder, err error) {
+func (g *Device) initCommandEncoder(encoder *CommandEncoder, descriptor *CommandEncoderDescriptor) (err error) {
 	defer handleJsException(&err)
 
-	jsEncoder := g.jsValue.Call("createCommandEncoder", pointerToJS(descriptor))
-	return &CommandEncoder{jsValue: jsEncoder}, nil
+	encoder.jsValue = g.jsValue.Call("createCommandEncoder", pointerToJS(descriptor))
+	return nil
 }
 
 // TryCreateBuffer as described:
