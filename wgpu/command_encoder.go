@@ -6,6 +6,7 @@ package wgpu
 import "C"
 import (
 	"errors"
+	"runtime"
 )
 
 type ComputePassDescriptor struct {
@@ -13,6 +14,8 @@ type ComputePassDescriptor struct {
 	TimestampWrites *PassTimestampWrites
 }
 
+// cPassTimestampWrites returns a struct that refers to the query set, the caller must
+// keep w alive until the C call returned.
 func cPassTimestampWrites(w *PassTimestampWrites) (*C.WGPUPassTimestampWrites, func()) {
 	if w == nil || w.QuerySet == nil {
 		return nil, func() {}
@@ -25,6 +28,9 @@ func cPassTimestampWrites(w *PassTimestampWrites) (*C.WGPUPassTimestampWrites, f
 }
 
 func (p *CommandEncoder) BeginComputePass(descriptor *ComputePassDescriptor) *ComputePassEncoder {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(descriptor)
+
 	var desc C.WGPUComputePassDescriptor
 
 	if descriptor != nil {
@@ -48,6 +54,9 @@ func (p *CommandEncoder) BeginComputePass(descriptor *ComputePassDescriptor) *Co
 }
 
 func (p *CommandEncoder) TryBeginRenderPass(descriptor *RenderPassDescriptor) (*RenderPassEncoder, error) {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(descriptor)
+
 	var desc C.WGPURenderPassDescriptor
 
 	if descriptor != nil {
@@ -124,6 +133,9 @@ func (p *CommandEncoder) TryBeginRenderPass(descriptor *RenderPassDescriptor) (*
 }
 
 func (p *CommandEncoder) TryClearBuffer(buffer *Buffer, offset uint64, size uint64) error {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(buffer)
+
 	errh := acquireErrorCallback()
 	defer errh.Done()
 
@@ -140,6 +152,10 @@ func (p *CommandEncoder) TryClearBuffer(buffer *Buffer, offset uint64, size uint
 }
 
 func (p *CommandEncoder) TryCopyBufferToBuffer(source *Buffer, sourceOffset uint64, destination *Buffer, destinationOffset uint64, size uint64) error {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(source)
+	defer runtime.KeepAlive(destination)
+
 	errh := acquireErrorCallback()
 	defer errh.Done()
 
@@ -158,6 +174,10 @@ func (p *CommandEncoder) TryCopyBufferToBuffer(source *Buffer, sourceOffset uint
 }
 
 func (p *CommandEncoder) TryCopyBufferToTexture(source *TexelCopyBufferInfo, destination *TexelCopyTextureInfo, copySize *Extent3D) error {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(source)
+	defer runtime.KeepAlive(destination)
+
 	var src C.WGPUTexelCopyBufferInfo
 	if source != nil {
 		if source.Buffer != nil {
@@ -211,6 +231,10 @@ func (p *CommandEncoder) TryCopyBufferToTexture(source *TexelCopyBufferInfo, des
 }
 
 func (p *CommandEncoder) TryCopyTextureToBuffer(source *TexelCopyTextureInfo, destination *TexelCopyBufferInfo, copySize *Extent3D) error {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(source)
+	defer runtime.KeepAlive(destination)
+
 	var src C.WGPUTexelCopyTextureInfo
 	if source != nil {
 		src = C.WGPUTexelCopyTextureInfo{
@@ -264,6 +288,10 @@ func (p *CommandEncoder) TryCopyTextureToBuffer(source *TexelCopyTextureInfo, de
 }
 
 func (p *CommandEncoder) TryCopyTextureToTexture(source *TexelCopyTextureInfo, destination *TexelCopyTextureInfo, copySize *Extent3D) error {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(source)
+	defer runtime.KeepAlive(destination)
+
 	var src C.WGPUTexelCopyTextureInfo
 	if source != nil {
 		src = C.WGPUTexelCopyTextureInfo{
@@ -321,6 +349,8 @@ func (p *CommandEncoder) TryCopyTextureToTexture(source *TexelCopyTextureInfo, d
 }
 
 func (p *CommandEncoder) TryFinish(descriptor *CommandBufferDescriptor) (*CommandBuffer, error) {
+	defer runtime.KeepAlive(p)
+
 	var desc *C.WGPUCommandBufferDescriptor
 
 	if descriptor != nil && descriptor.Label != "" {
@@ -350,6 +380,8 @@ func (p *CommandEncoder) TryFinish(descriptor *CommandBufferDescriptor) (*Comman
 }
 
 func (p *CommandEncoder) TryInsertDebugMarker(markerLabel string) error {
+	defer runtime.KeepAlive(p)
+
 	label := stringViewOf(markerLabel)
 	defer label.Release()
 
@@ -367,6 +399,8 @@ func (p *CommandEncoder) TryInsertDebugMarker(markerLabel string) error {
 }
 
 func (p *CommandEncoder) TryPopDebugGroup() error {
+	defer runtime.KeepAlive(p)
+
 	errh := acquireErrorCallback()
 	defer errh.Done()
 
@@ -380,6 +414,8 @@ func (p *CommandEncoder) TryPopDebugGroup() error {
 }
 
 func (p *CommandEncoder) TryPushDebugGroup(groupLabel string) error {
+	defer runtime.KeepAlive(p)
+
 	errh := acquireErrorCallback()
 	defer errh.Done()
 
@@ -398,6 +434,10 @@ func (p *CommandEncoder) TryPushDebugGroup(groupLabel string) error {
 }
 
 func (p *CommandEncoder) TryResolveQuerySet(querySet *QuerySet, firstQuery uint32, queryCount uint32, destination *Buffer, destinationOffset uint64) error {
+	defer runtime.KeepAlive(p)
+	defer runtime.KeepAlive(querySet)
+	defer runtime.KeepAlive(destination)
+
 	errh := acquireErrorCallback()
 	defer errh.Done()
 

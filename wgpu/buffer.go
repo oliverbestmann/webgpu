@@ -8,14 +8,21 @@ package wgpu
 */
 import "C"
 import (
+	"runtime"
 	"unsafe"
 )
 
 func (p *Buffer) Destroy() {
 	C.wgpuBufferDestroy(p.ref)
+	runtime.KeepAlive(p)
 }
 
+// GetMappedRange returns the mapped memory itself, not a copy. The slice does not keep
+// the buffer reachable: do not use it after the buffer was unmapped, released, or
+// garbage collected.
 func (p *Buffer) GetMappedRange(offset, size uint) []byte {
+	defer runtime.KeepAlive(p)
+
 	if size == WholeMapSize {
 		size = uint(p.GetSize()) - offset
 	}
@@ -31,10 +38,14 @@ func (p *Buffer) GetMappedRange(offset, size uint) []byte {
 }
 
 func (p *Buffer) GetSize() uint64 {
+	defer runtime.KeepAlive(p)
+
 	return uint64(C.wgpuBufferGetSize(p.ref))
 }
 
 func (p *Buffer) GetUsage() BufferUsage {
+	defer runtime.KeepAlive(p)
+
 	return BufferUsage(C.wgpuBufferGetUsage(p.ref))
 }
 
@@ -50,6 +61,8 @@ func gowebgpu_buffer_map_callback_go(status C.WGPUMapAsyncStatus, userdata unsaf
 }
 
 func (p *Buffer) TryMapAsync(mode MapMode, offset uint64, size uint64, callback BufferMapCallback) error {
+	defer runtime.KeepAlive(p)
+
 	callbackHandle := newHandle(callback)
 
 	errh := acquireErrorCallback()
@@ -73,6 +86,8 @@ func (p *Buffer) TryMapAsync(mode MapMode, offset uint64, size uint64, callback 
 }
 
 func (p *Buffer) TryUnmap() error {
+	defer runtime.KeepAlive(p)
+
 	errh := acquireErrorCallback()
 	defer errh.Done()
 

@@ -13,6 +13,7 @@ package wgpu
 import "C"
 import (
 	"fmt"
+	"runtime"
 	"unsafe"
 )
 
@@ -87,6 +88,8 @@ type SurfaceDescriptor struct {
 }
 
 func (g *Instance) CreateSurface(descriptor *SurfaceDescriptor) *Surface {
+	defer runtime.KeepAlive(g)
+
 	var desc C.WGPUSurfaceDescriptor
 
 	if descriptor != nil {
@@ -191,6 +194,9 @@ func gowebgpu_request_adapter_callback_go(status C.WGPURequestAdapterStatus, ada
 }
 
 func (g *Instance) RequestAdapter(options *RequestAdapterOptions) (*Adapter, error) {
+	defer runtime.KeepAlive(g)
+	defer runtime.KeepAlive(options)
+
 	var opts *C.WGPURequestAdapterOptions
 
 	if options != nil {
@@ -227,6 +233,8 @@ func (g *Instance) RequestAdapter(options *RequestAdapterOptions) (*Adapter, err
 }
 
 func (g *Instance) EnumerateAdapters(options *InstanceEnumerateAdapterOptons) []*Adapter {
+	defer runtime.KeepAlive(g)
+
 	var opts *C.WGPUInstanceEnumerateAdapterOptions
 	if options != nil {
 		opts = &C.WGPUInstanceEnumerateAdapterOptions{
@@ -281,6 +289,8 @@ type GlobalReport struct {
 }
 
 func (g *Instance) GenerateReport() GlobalReport {
+	defer runtime.KeepAlive(g)
+
 	var r C.WGPUGlobalReport
 	C.wgpuGenerateReport(g.ref, &r)
 
