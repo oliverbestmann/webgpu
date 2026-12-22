@@ -11,51 +11,104 @@ import (
 )
 
 var nativeTmpl = template.Must(template.New("").Parse(`
+	// {{ .Name }} refers to a pooled state that owns the C object. It is only valid as
+	// long as the state is on the same generation. This way all copies of a released
+	// object are invalid, even if the state was already reused for another object.
 	type {{ .Name }} struct {
+		state *{{ .State }}
+		generation uint64
+	}
+
+	type {{ .State }} struct {
 		ref C.WGPU{{ .Name }}
 		{{- if .WithDev }}
 		device C.WGPUDevice
 		{{- end }}
+		// generation is incremented on every release
+		generation atomic.Uint64
+		// keepOnGC stops the garbage collector from releasing the object
+		keepOnGC bool
+		// shared makes Release a no-op, so the state never gets back to the pool
 		shared bool
 	}
 
+	// Setting and clearing a finalizer is expensive, so it is set once per state. If an
+	// object is not released manually, its state is lost for the pool.
+	var {{ .State }}s = sync.Pool{New: func() any {
+		s := new({{ .State }})
+		runtime.SetFinalizer(s, (*{{ .State }}).finalize)
+		return s
+	}}
 
-	func (g *{{ .Name }}) IsValid() bool {
-		return g != nil && g.ref != nil
-	}
-
-	func (g *{{ .Name }}) Release() {
-		if g == nil || g.ref == nil { return }
-
-		// if this is shared, we should not be able to release it manually
-		if g.shared { return }
-
-		// we manually release this object, remove the finalizer, no
-		// need to run release on gc again
-		runtime.SetFinalizer(g, nil)
-
-		g.release()
-	}
-
-	func (g *{{ .Name }}) release() {
-		// exchange the pointer with nil
-		ref := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.ref)), nil)
-		if ref != nil {
-			// release the pointer if we got a non-nil value
-			C.wgpu{{ .Name }}Release(C.WGPU{{ .Name }}(ref))
-
-			{{- if .WithDev }}
-			// do the same for the device reference
-			dev := atomic.SwapPointer((*unsafe.Pointer)(unsafe.Pointer(&g.device)), nil)
-			if dev != nil {
-				C.wgpuDeviceRelease(C.WGPUDevice(dev))
-			}
-			{{- end }}
+	func (s *{{ .State }}) finalize() {
+		if !s.keepOnGC {
+			s.release()
 		}
 	}
 
+	func (s *{{ .State }}) release() {
+		if ref := s.ref; ref != nil {
+			s.ref = nil
+			C.wgpu{{ .Name }}Release(ref)
+		}
+
+		{{- if .WithDev }}
+		if device := s.device; device != nil {
+			s.device = nil
+			C.wgpuDeviceRelease(device)
+		}
+		{{- end }}
+	}
+
+	// new{{ .Name }} takes ownership of the given references.
+	func new{{ .Name }}(ref C.WGPU{{ .Name }}{{ if .WithDev }}, device C.WGPUDevice{{ end }}) *{{ .Name }} {
+		g := new({{ .Name }})
+		g.init(ref{{ if .WithDev }}, device{{ end }})
+		return g
+	}
+
+	func (g *{{ .Name }}) init(ref C.WGPU{{ .Name }}{{ if .WithDev }}, device C.WGPUDevice{{ end }}) {
+		s := {{ .State }}s.Get().(*{{ .State }})
+		s.ref = ref
+		{{- if .WithDev }}
+		s.device = device
+		{{- end }}
+		g.state, g.generation = s, s.generation.Load()
+	}
+
+	// use returns the state of a valid object and panics otherwise. The caller must keep
+	// the object alive with runtime.KeepAlive until the C call returned.
+	func (g *{{ .Name }}) use() *{{ .State }} {
+		if !g.IsValid() {
+			panic("wgpu: use of a nil or released {{ .Name }}")
+		}
+		return g.state
+	}
+
+	func (g *{{ .Name }}) IsValid() bool {
+		return g != nil && g.state != nil && g.state.generation.Load() == g.generation && g.state.ref != nil
+	}
+
+	func (g *{{ .Name }}) Release() {
+		if g == nil || g.state == nil { return }
+
+		// if this is shared, we should not be able to release it manually
+		s := g.state
+		if s.generation.Load() != g.generation || s.shared { return }
+
+		// only the first release of this generation wins
+		if !s.generation.CompareAndSwap(g.generation, g.generation+1) { return }
+
+		s.release()
+		s.keepOnGC = false
+		{{ .State }}s.Put(s)
+	}
+
 	func (g *{{ .Name }}) markShared() {
-		g.shared = true
+		// a stale reference must not affect the object that reuses the state
+		if g.IsValid() {
+			g.state.shared = true
+		}
 	}
 `))
 
@@ -75,9 +128,9 @@ func main() {
 		import "C"
 
 		import (
-			"sync/atomic"
-			"unsafe"
 			"runtime"
+			"sync"
+			"sync/atomic"
 		)
 	`)
 
@@ -96,6 +149,7 @@ func main() {
 		var buf strings.Builder
 		_ = nativeTmpl.Execute(&buf, map[string]any{
 			"Name":    name,
+			"State":   strings.ToLower(name[:1]) + name[1:] + "State",
 			"WithDev": withdev,
 		})
 
