@@ -9,11 +9,13 @@ import (
 	"github.com/oliverbestmann/webgpu/wgpu"
 )
 
-type window struct{}
+type window struct {
+	canvas js.Value
+}
 
 func (w window) GetSize() (int, int) {
-	vv := js.Global().Get("visualViewport")
-	return vv.Get("width").Int(), vv.Get("height").Int()
+	// the size on the page, any other size would stretch the picture
+	return w.canvas.Get("clientWidth").Int(), w.canvas.Get("clientHeight").Int()
 }
 
 func main() {
@@ -21,11 +23,13 @@ func main() {
 	canvas := document.Call("createElement", "canvas")
 	document.Get("body").Call("appendChild", canvas)
 
-	w := &window{}
+	// dvh is the height next to the address bar on phones, vh is behind it
+	canvas.Set("style", "width:100vw; height:100vh; height:100dvh")
+
+	w := &window{canvas: canvas}
 	width, height := w.GetSize()
 	canvas.Set("width", width)
 	canvas.Set("height", height)
-	canvas.Set("style", "width:100vw; height:100vh")
 
 	s, err := InitState(w, &wgpu.SurfaceDescriptor{Canvas: canvas})
 	if err != nil {
