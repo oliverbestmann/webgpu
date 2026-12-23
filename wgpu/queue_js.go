@@ -17,10 +17,19 @@ func (g *Queue) Submit(commandBuffers ...*CommandBuffer) SubmissionIndex {
 
 // OnSubmittedWorkDone as described:
 // https://gpuweb.github.io/gpuweb/#dom-gpuqueue-onsubmittedworkdone
+//
+// It returns before the work is done, as on native.
 func (g *Queue) OnSubmittedWorkDone(callback QueueWorkDoneCallback) {
-	// TODO should probably just schedule the callback using .then
-	jsx.Await(g.jsValue.Call("onSubmittedWorkDone"))
-	callback(QueueWorkDoneStatusSuccess)
+	promise := g.jsValue.Call("onSubmittedWorkDone")
+
+	go func() {
+		if _, ok := jsx.Await(promise); !ok {
+			callback(QueueWorkDoneStatusError)
+			return
+		}
+
+		callback(QueueWorkDoneStatusSuccess)
+	}()
 }
 
 // GetTimestampPeriod always returns 1: browsers resolve timestamp queries in

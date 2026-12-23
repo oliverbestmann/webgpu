@@ -33,21 +33,23 @@ func (p *Buffer) GetUsage() BufferUsage {
 	return BufferUsage(p.jsValue.Get("usage").Int())
 }
 
+// TryMapAsync returns before the buffer is mapped, as on native. Only access the
+// mapped range in the callback, or after Device.Poll(true, nil).
 func (g *Buffer) TryMapAsync(mode MapMode, offset uint64, size uint64, callback BufferMapCallback) (err error) {
 	defer handleJsException(&err)
 
 	// mapAsync will just return a promise
 	promise := g.jsValue.Call("mapAsync", uint32(mode), offset, size)
 
-	// TODO probably better to use .Then(...) on the promise
-	//  to schedule the callback some time in the future and not to block here
-	_, ok := jsx.Await(promise)
-	if !ok {
-		callback(MapAsyncStatusError)
-		return
-	}
+	go func() {
+		if _, ok := jsx.Await(promise); !ok {
+			callback(MapAsyncStatusError)
+			return
+		}
 
-	callback(MapAsyncStatusSuccess)
+		callback(MapAsyncStatusSuccess)
+	}()
+
 	return
 }
 

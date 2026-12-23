@@ -20,6 +20,26 @@ wasm = await WebAssembly.instantiateStreaming(fetch("main.wasm"), go.importObjec
 go.run(wasm.instance);
 ```
 
+`MapAsync` and `OnSubmittedWorkDone` return at once and run their callback later. Read a mapped buffer in the callback,
+or after `Device.Poll(true, nil)`, which waits for the submitted work and the callbacks. This works the same on native
+and in the browser.
+
+In the browser, `RequestAdapter`, `RequestDevice` and `Device.Poll(true, nil)` block until the browser has finished the
+operation. Never call them directly in a JavaScript callback created with `js.FuncOf`, such as a `requestAnimationFrame`
+callback. The browser can only finish the operation after the callback has returned, so the program deadlocks. Start a
+goroutine instead:
+
+```go
+frame := js.FuncOf(func(js.Value, []js.Value) any {
+	go render()
+	return nil
+})
+js.Global().Call("requestAnimationFrame", frame)
+```
+
+The texture returned by `Surface.GetCurrentTexture` is only valid during the current frame. Submit the work that renders
+to it before you call a function that blocks.
+
 This fork enhances the API by introducing garbage collection for types returned by WebGPU, preventing object leaks when
 `Release()` is not called, thus mirroring browser/JavaScript WebGPU behavior.
 

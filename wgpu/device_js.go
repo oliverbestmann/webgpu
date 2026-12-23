@@ -2,6 +2,8 @@
 
 package wgpu
 
+import "github.com/oliverbestmann/webgpu/jsx"
+
 // GetQueue returns a Queue as described:
 // https://gpuweb.github.io/gpuweb/#dom-gpudevice-queue
 func (g *Device) GetQueue() *Queue {
@@ -127,6 +129,21 @@ func (g *Device) GetLimits() Limits {
 	return limitsFromJS(g.jsValue.Get("limits"))
 }
 
+// Poll with wait blocks until all submitted work is done and the callbacks of
+// earlier MapAsync and OnSubmittedWorkDone calls have run. The submission index
+// is ignored. Without wait it does nothing, as the browser runs the callbacks
+// on its own.
+//
+// Never wait directly in a js.FuncOf callback, such as a requestAnimationFrame
+// callback: the browser can't finish the work before that callback has returned,
+// so the program deadlocks. Wait in a new goroutine instead.
 func (g *Device) Poll(wait bool, wrappedSubmissionIndex *uint64) (queueEmpty bool) {
-	return false // no-op
+	if !wait {
+		return false
+	}
+
+	// this promise settles after the promises of all earlier mapAsync calls:
+	// https://gpuweb.github.io/gpuweb/#dom-gpuqueue-onsubmittedworkdone
+	jsx.Await(g.jsValue.Get("queue").Call("onSubmittedWorkDone"))
+	return true
 }
