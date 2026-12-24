@@ -157,6 +157,16 @@ func TestSamplerDefaultAnisotropy(t *testing.T) {
 	}
 }
 
+func TestSurfaceDefaultUsage(t *testing.T) {
+	for usage, want := range map[TextureUsage]TextureUsage{
+		0:                   TextureUsageRenderAttachment,
+		TextureUsageCopyDst: TextureUsageCopyDst,
+	} {
+		got := (&SurfaceConfiguration{Usage: usage}).toJS().Get("usage").Int()
+		require.Equal(t, int(want), got)
+	}
+}
+
 func TestEntryPointDefault(t *testing.T) {
 	for name, want := range map[string]string{"": `{}`, "main": `{"entryPoint":"main"}`} {
 		stage := &ProgrammableStageDescriptor{EntryPoint: name}
