@@ -805,7 +805,8 @@ func (g *Device) TryCreateShaderModule(descriptor *ShaderModuleDescriptor) (*Sha
 				code := C.CBytes(descriptor.SPIRVSource.Code)
 				defer C.free(code)
 
-				spirv.codeSize = C.uint32_t(codeSize)
+				// the size is in 32-bit words
+				spirv.codeSize = C.uint32_t(codeSize / 4)
 				spirv.code = (*C.uint32_t)(code)
 			} else {
 				spirv.code = nil
