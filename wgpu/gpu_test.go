@@ -567,3 +567,32 @@ func TestRequestDeviceWithSomeLimits(t *testing.T) {
 
 	require.Equal(t, want, device.GetLimits())
 }
+
+func TestCreateShaderModuleSPIRV(t *testing.T) {
+	device, _ := newTestDevice(t)
+
+	// an empty compute shader with the entry point "main"
+	shader, err := device.TryCreateShaderModule(&ShaderModuleDescriptor{
+		SPIRVSource: &ShaderSourceSPIRV{Code: ToBytes([]uint32{
+			0x07230203, 0x00010000, 0, 5, 0, // header, ids are below 5
+			0x00020011, 1, // OpCapability Shader
+			0x0003000e, 0, 1, // OpMemoryModel Logical GLSL450
+			0x0005000f, 5, 3, 0x6e69616d, 0, // OpEntryPoint GLCompute %3 "main"
+			0x00060010, 3, 17, 1, 1, 1, // OpExecutionMode %3 LocalSize 1 1 1
+			0x00020013, 1, // %1 = OpTypeVoid
+			0x00030021, 2, 1, // %2 = OpTypeFunction %1
+			0x00050036, 1, 3, 0, 2, // %3 = OpFunction %1 None %2
+			0x000200f8, 4, // %4 = OpLabel
+			0x000100fd, // OpReturn
+			0x00010038, // OpFunctionEnd
+		})},
+	})
+	require.NoError(t, err)
+	defer shader.Release()
+
+	pipeline, err := device.TryCreateComputePipeline(&ComputePipelineDescriptor{
+		Compute: ProgrammableStageDescriptor{Module: shader, EntryPoint: "main"},
+	})
+	require.NoError(t, err)
+	pipeline.Release()
+}
