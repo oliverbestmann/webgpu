@@ -355,10 +355,19 @@ func (g *SamplerDescriptor) toJS() js.Value {
 	return js.ValueOf(result)
 }
 
+// entryPointToJS returns undefined for an empty name, so that the browser
+// uses the only entry point of the stage.
+func entryPointToJS(name string) any {
+	if name == "" {
+		return js.Undefined()
+	}
+	return name
+}
+
 func (g *ProgrammableStageDescriptor) toJS() js.Value {
 	return js.ValueOf(map[string]any{
 		"module":     pointerToJS(g.Module),
-		"entryPoint": g.EntryPoint,
+		"entryPoint": entryPointToJS(g.EntryPoint),
 	})
 }
 

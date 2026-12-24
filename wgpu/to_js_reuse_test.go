@@ -162,3 +162,12 @@ func TestSamplerDefaultAnisotropy(t *testing.T) {
 		t.Fatalf("got %d, want 1", got)
 	}
 }
+
+func TestEntryPointDefault(t *testing.T) {
+	for name, want := range map[string]string{"": `{}`, "main": `{"entryPoint":"main"}`} {
+		stage := &ProgrammableStageDescriptor{EntryPoint: name}
+		if got := jsonOf(stage.toJS()); got != want {
+			t.Fatalf("got %s, want %s", got, want)
+		}
+	}
+}

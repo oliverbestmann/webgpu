@@ -282,12 +282,13 @@ func (g *Device) TryCreateComputePipeline(descriptor *ComputePipelineDescriptor)
 		if descriptor.Compute.Module != nil {
 			compute.module = descriptor.Compute.Module.use().ref
 		}
+		// without data this length means that the entry point is not set
+		compute.entryPoint.length = C.WGPU_STRLEN
 		if descriptor.Compute.EntryPoint != "" {
 			entryPoint := C.CString(descriptor.Compute.EntryPoint)
 			defer free(entryPoint)
 
 			compute.entryPoint.data = entryPoint
-			compute.entryPoint.length = C.WGPU_STRLEN
 		}
 		desc.compute = compute
 	}
@@ -458,7 +459,8 @@ type ColorTargetState struct {
 }
 
 type FragmentState struct {
-	Module     *ShaderModule
+	Module *ShaderModule
+	// EntryPoint can be empty if the module has only one entry point for the stage.
 	EntryPoint string
 	Targets    []ColorTargetState
 }
@@ -476,7 +478,8 @@ type VertexBufferLayout struct {
 }
 
 type VertexState struct {
-	Module     *ShaderModule
+	Module *ShaderModule
+	// EntryPoint can be empty if the module has only one entry point for the stage.
 	EntryPoint string
 	Buffers    []VertexBufferLayout
 }
@@ -545,12 +548,13 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 				vert.module = vertex.Module.use().ref
 			}
 
+			// without data this length means that the entry point is not set
+			vert.entryPoint.length = C.WGPU_STRLEN
 			if vertex.EntryPoint != "" {
 				entryPoint := C.CString(vertex.EntryPoint)
 				defer free(entryPoint)
 
 				vert.entryPoint.data = entryPoint
-				vert.entryPoint.length = C.WGPU_STRLEN
 			}
 
 			bufferCount := len(vertex.Buffers)
@@ -644,12 +648,13 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 			defer free(frag)
 
 			frag.nextInChain = nil
+			// without data this length means that the entry point is not set
+			frag.entryPoint.length = C.WGPU_STRLEN
 			if fragment.EntryPoint != "" {
 				entryPoint := C.CString(fragment.EntryPoint)
 				defer free(entryPoint)
 
 				frag.entryPoint.data = entryPoint
-				frag.entryPoint.length = C.WGPU_STRLEN
 			}
 
 			if fragment.Module != nil {

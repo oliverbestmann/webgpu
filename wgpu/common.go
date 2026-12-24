@@ -356,7 +356,8 @@ type BindGroupEntry struct {
 // ProgrammableStageDescriptor as described:
 // https://gpuweb.github.io/gpuweb/#gpuprogrammablestage
 type ProgrammableStageDescriptor struct {
-	Module     *ShaderModule
+	Module *ShaderModule
+	// EntryPoint can be empty if the module has only one entry point for the stage.
 	EntryPoint string
 }
 
