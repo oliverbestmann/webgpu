@@ -22,6 +22,7 @@ static inline void gowebgpu_supported_features_free_members(WGPUSupportedFeature
 */
 import "C"
 import (
+	"cmp"
 	"fmt"
 	"runtime"
 	"unsafe"
@@ -205,47 +206,51 @@ func (g *Adapter) RequestDevice(descriptor *DeviceDescriptor) (*Device, error) {
 			requiredLimits := callocOne[C.WGPULimits]()
 			defer free(requiredLimits)
 
+			// a limit of 0 is not set
+			u32 := func(v uint32) C.uint32_t { return C.uint32_t(cmp.Or(v, LimitU32Undefined)) }
+			u64 := func(v uint64) C.uint64_t { return C.uint64_t(cmp.Or(v, LimitU64Undefined)) }
+
 			*requiredLimits = C.WGPULimits{
-				maxTextureDimension1D:                     C.uint32_t(l.MaxTextureDimension1D),
-				maxTextureDimension2D:                     C.uint32_t(l.MaxTextureDimension2D),
-				maxTextureDimension3D:                     C.uint32_t(l.MaxTextureDimension3D),
-				maxTextureArrayLayers:                     C.uint32_t(l.MaxTextureArrayLayers),
-				maxBindGroups:                             C.uint32_t(l.MaxBindGroups),
-				maxBindingsPerBindGroup:                   C.uint32_t(l.MaxBindingsPerBindGroup),
-				maxDynamicUniformBuffersPerPipelineLayout: C.uint32_t(l.MaxDynamicUniformBuffersPerPipelineLayout),
-				maxDynamicStorageBuffersPerPipelineLayout: C.uint32_t(l.MaxDynamicStorageBuffersPerPipelineLayout),
-				maxSampledTexturesPerShaderStage:          C.uint32_t(l.MaxSampledTexturesPerShaderStage),
-				maxSamplersPerShaderStage:                 C.uint32_t(l.MaxSamplersPerShaderStage),
-				maxStorageBuffersPerShaderStage:           C.uint32_t(l.MaxStorageBuffersPerShaderStage),
-				maxStorageTexturesPerShaderStage:          C.uint32_t(l.MaxStorageTexturesPerShaderStage),
-				maxUniformBuffersPerShaderStage:           C.uint32_t(l.MaxUniformBuffersPerShaderStage),
-				maxUniformBufferBindingSize:               C.uint64_t(l.MaxUniformBufferBindingSize),
-				maxStorageBufferBindingSize:               C.uint64_t(l.MaxStorageBufferBindingSize),
-				minUniformBufferOffsetAlignment:           C.uint32_t(l.MinUniformBufferOffsetAlignment),
-				minStorageBufferOffsetAlignment:           C.uint32_t(l.MinStorageBufferOffsetAlignment),
-				maxVertexBuffers:                          C.uint32_t(l.MaxVertexBuffers),
-				maxBufferSize:                             C.uint64_t(l.MaxBufferSize),
-				maxVertexAttributes:                       C.uint32_t(l.MaxVertexAttributes),
-				maxVertexBufferArrayStride:                C.uint32_t(l.MaxVertexBufferArrayStride),
-				maxInterStageShaderVariables:              C.uint32_t(l.MaxInterStageShaderVariables),
-				maxColorAttachments:                       C.uint32_t(l.MaxColorAttachments),
-				maxColorAttachmentBytesPerSample:          C.uint32_t(l.MaxColorAttachmentBytesPerSample),
-				maxComputeWorkgroupStorageSize:            C.uint32_t(l.MaxComputeWorkgroupStorageSize),
-				maxComputeInvocationsPerWorkgroup:         C.uint32_t(l.MaxComputeInvocationsPerWorkgroup),
-				maxComputeWorkgroupSizeX:                  C.uint32_t(l.MaxComputeWorkgroupSizeX),
-				maxComputeWorkgroupSizeY:                  C.uint32_t(l.MaxComputeWorkgroupSizeY),
-				maxComputeWorkgroupSizeZ:                  C.uint32_t(l.MaxComputeWorkgroupSizeZ),
-				maxComputeWorkgroupsPerDimension:          C.uint32_t(l.MaxComputeWorkgroupsPerDimension),
-				maxImmediateSize:                          C.uint32_t(l.MaxImmediateSize),
+				maxTextureDimension1D:                     u32(l.MaxTextureDimension1D),
+				maxTextureDimension2D:                     u32(l.MaxTextureDimension2D),
+				maxTextureDimension3D:                     u32(l.MaxTextureDimension3D),
+				maxTextureArrayLayers:                     u32(l.MaxTextureArrayLayers),
+				maxBindGroups:                             u32(l.MaxBindGroups),
+				maxBindingsPerBindGroup:                   u32(l.MaxBindingsPerBindGroup),
+				maxDynamicUniformBuffersPerPipelineLayout: u32(l.MaxDynamicUniformBuffersPerPipelineLayout),
+				maxDynamicStorageBuffersPerPipelineLayout: u32(l.MaxDynamicStorageBuffersPerPipelineLayout),
+				maxSampledTexturesPerShaderStage:          u32(l.MaxSampledTexturesPerShaderStage),
+				maxSamplersPerShaderStage:                 u32(l.MaxSamplersPerShaderStage),
+				maxStorageBuffersPerShaderStage:           u32(l.MaxStorageBuffersPerShaderStage),
+				maxStorageTexturesPerShaderStage:          u32(l.MaxStorageTexturesPerShaderStage),
+				maxUniformBuffersPerShaderStage:           u32(l.MaxUniformBuffersPerShaderStage),
+				maxUniformBufferBindingSize:               u64(l.MaxUniformBufferBindingSize),
+				maxStorageBufferBindingSize:               u64(l.MaxStorageBufferBindingSize),
+				minUniformBufferOffsetAlignment:           u32(l.MinUniformBufferOffsetAlignment),
+				minStorageBufferOffsetAlignment:           u32(l.MinStorageBufferOffsetAlignment),
+				maxVertexBuffers:                          u32(l.MaxVertexBuffers),
+				maxBufferSize:                             u64(l.MaxBufferSize),
+				maxVertexAttributes:                       u32(l.MaxVertexAttributes),
+				maxVertexBufferArrayStride:                u32(l.MaxVertexBufferArrayStride),
+				maxInterStageShaderVariables:              u32(l.MaxInterStageShaderVariables),
+				maxColorAttachments:                       u32(l.MaxColorAttachments),
+				maxColorAttachmentBytesPerSample:          u32(l.MaxColorAttachmentBytesPerSample),
+				maxComputeWorkgroupStorageSize:            u32(l.MaxComputeWorkgroupStorageSize),
+				maxComputeInvocationsPerWorkgroup:         u32(l.MaxComputeInvocationsPerWorkgroup),
+				maxComputeWorkgroupSizeX:                  u32(l.MaxComputeWorkgroupSizeX),
+				maxComputeWorkgroupSizeY:                  u32(l.MaxComputeWorkgroupSizeY),
+				maxComputeWorkgroupSizeZ:                  u32(l.MaxComputeWorkgroupSizeZ),
+				maxComputeWorkgroupsPerDimension:          u32(l.MaxComputeWorkgroupsPerDimension),
+				maxImmediateSize:                          u32(l.MaxImmediateSize),
 			}
 			desc.requiredLimits = requiredLimits
 
 			nativeLimits := newNativeLimitsChain()
 			defer free(nativeLimits)
 
-			nativeLimits.maxNonSamplerBindings = C.uint32_t(l.MaxNonSamplerBindings)
-			nativeLimits.maxBindingArrayElementsPerShaderStage = C.uint32_t(l.MaxBindingArrayElementsPerShaderStage)
-			nativeLimits.maxBindingArraySamplerElementsPerShaderStage = C.uint32_t(l.MaxBindingArraySamplerElementsPerShaderStage)
+			nativeLimits.maxNonSamplerBindings = u32(l.MaxNonSamplerBindings)
+			nativeLimits.maxBindingArrayElementsPerShaderStage = u32(l.MaxBindingArrayElementsPerShaderStage)
+			nativeLimits.maxBindingArraySamplerElementsPerShaderStage = u32(l.MaxBindingArraySamplerElementsPerShaderStage)
 
 			desc.requiredLimits.nextInChain = (*C.WGPUChainedStruct)(unsafe.Pointer(nativeLimits))
 		}
