@@ -401,6 +401,32 @@ func TestErrorNamesExportedMethod(t *testing.T) {
 	encoderWithOpenPass().Finish(nil)
 }
 
+// wgpu-native aborts the process if it gets a count of 0.
+func TestCreateViewDefaultCounts(t *testing.T) {
+	device, _ := newTestDevice(t)
+
+	texture := device.CreateTexture(&TextureDescriptor{
+		Usage:         TextureUsageTextureBinding,
+		Dimension:     TextureDimension2D,
+		Size:          Extent3D{Width: 16, Height: 16, DepthOrArrayLayers: 6},
+		Format:        TextureFormatRGBA8Unorm,
+		MipLevelCount: 3,
+		SampleCount:   1,
+	})
+	defer texture.Release()
+
+	for _, descriptor := range []*TextureViewDescriptor{
+		{Label: "only a label"},
+		{MipLevelCount: MipLevelCountUndefined, ArrayLayerCount: ArrayLayerCountUndefined},
+		{Dimension: TextureViewDimension2D, BaseMipLevel: 1, BaseArrayLayer: 2},
+		{Dimension: TextureViewDimensionCube},
+	} {
+		view, err := texture.TryCreateView(descriptor)
+		require.NoError(t, err, "%+v", descriptor)
+		view.Release()
+	}
+}
+
 func TestCreateWithoutTryPanicsWithContext(t *testing.T) {
 	device, _ := newTestDevice(t)
 

@@ -3,6 +3,7 @@
 package wgpu
 
 import (
+	"cmp"
 	"fmt"
 	"syscall/js"
 )
@@ -168,9 +169,9 @@ func (g *TextureViewDescriptor) toJS() js.Value {
 	result.Set("format", enumToJS(g.Format))
 	result.Set("dimension", enumToJS(g.Dimension))
 	result.Set("baseMipLevel", g.BaseMipLevel)
-	result.Set("mipLevelCount", g.MipLevelCount)
+	result.Set("mipLevelCount", uint32ToJS(cmp.Or(g.MipLevelCount, MipLevelCountUndefined)))
 	result.Set("baseArrayLayer", g.BaseArrayLayer)
-	result.Set("arrayLayerCount", g.ArrayLayerCount)
+	result.Set("arrayLayerCount", uint32ToJS(cmp.Or(g.ArrayLayerCount, ArrayLayerCountUndefined)))
 	result.Set("aspect", enumToJS(g.Aspect))
 	return result
 }

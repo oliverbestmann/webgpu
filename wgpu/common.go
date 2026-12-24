@@ -267,12 +267,17 @@ type CommandEncoderDescriptor struct {
 }
 
 type TextureViewDescriptor struct {
-	Label           string
-	Format          TextureFormat
-	Dimension       TextureViewDimension
-	BaseMipLevel    uint32
-	MipLevelCount   uint32
-	BaseArrayLayer  uint32
+	Label        string
+	Format       TextureFormat
+	Dimension    TextureViewDimension
+	BaseMipLevel uint32
+	// MipLevelCount defaults to all levels from BaseMipLevel on if it is 0
+	// or MipLevelCountUndefined.
+	MipLevelCount  uint32
+	BaseArrayLayer uint32
+	// ArrayLayerCount defaults to the number of layers that fits the dimension of the
+	// view if it is 0 or ArrayLayerCountUndefined: 1 for 1D, 2D and 3D, 6 for cube, and
+	// all layers from BaseArrayLayer on for 2D array and cube array.
 	ArrayLayerCount uint32
 	Aspect          TextureAspect
 }

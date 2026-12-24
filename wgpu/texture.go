@@ -15,7 +15,10 @@ package wgpu
 
 */
 import "C"
-import "runtime"
+import (
+	"cmp"
+	"runtime"
+)
 
 //go:noinline
 func (g *Texture) initView(view *TextureView, descriptor *TextureViewDescriptor) error {
@@ -24,13 +27,14 @@ func (g *Texture) initView(view *TextureView, descriptor *TextureViewDescriptor)
 	var desc *C.WGPUTextureViewDescriptor
 
 	if descriptor != nil {
+		// wgpu-native aborts the process if one of the counts is 0
 		desc = &C.WGPUTextureViewDescriptor{
 			format:          C.WGPUTextureFormat(descriptor.Format),
 			dimension:       C.WGPUTextureViewDimension(descriptor.Dimension),
 			baseMipLevel:    C.uint32_t(descriptor.BaseMipLevel),
-			mipLevelCount:   C.uint32_t(descriptor.MipLevelCount),
+			mipLevelCount:   C.uint32_t(cmp.Or(descriptor.MipLevelCount, MipLevelCountUndefined)),
 			baseArrayLayer:  C.uint32_t(descriptor.BaseArrayLayer),
-			arrayLayerCount: C.uint32_t(descriptor.ArrayLayerCount),
+			arrayLayerCount: C.uint32_t(cmp.Or(descriptor.ArrayLayerCount, ArrayLayerCountUndefined)),
 			aspect:          C.WGPUTextureAspect(descriptor.Aspect),
 		}
 

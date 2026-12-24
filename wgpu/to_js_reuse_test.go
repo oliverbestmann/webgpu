@@ -80,6 +80,27 @@ func TestBindGroupDescriptorReuse(t *testing.T) {
 	}
 }
 
+func TestTextureViewDescriptorDefaultCounts(t *testing.T) {
+	explicit := &TextureViewDescriptor{MipLevelCount: 2, ArrayLayerCount: 3}
+	got := jsonOf(explicit.toJS())
+	want := `{"label":"","baseMipLevel":0,"mipLevelCount":2,"baseArrayLayer":0,"arrayLayerCount":3}`
+	if got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+
+	// undefined fields are missing in the JSON
+	for _, descriptor := range []*TextureViewDescriptor{
+		{},
+		{MipLevelCount: MipLevelCountUndefined, ArrayLayerCount: ArrayLayerCountUndefined},
+	} {
+		got := jsonOf(descriptor.toJS())
+		want := `{"label":"","baseMipLevel":0,"baseArrayLayer":0}`
+		if got != want {
+			t.Fatalf("got  %s\nwant %s", got, want)
+		}
+	}
+}
+
 func TestLabelCacheIsBounded(t *testing.T) {
 	for idx := range 2 * maxLabelStrings {
 		label := strconv.Itoa(idx)
