@@ -214,8 +214,8 @@ func (g *TexelCopyBufferInfo) toJS() js.Value {
 	return js.ValueOf(map[string]any{
 		"buffer":       pointerToJS(g.Buffer),
 		"offset":       g.Layout.Offset,
-		"bytesPerRow":  g.Layout.BytesPerRow,
-		"rowsPerImage": uint32ToJS(g.Layout.RowsPerImage),
+		"bytesPerRow":  uint32ToJS(cmp.Or(g.Layout.BytesPerRow, CopyStrideUndefined)),
+		"rowsPerImage": uint32ToJS(cmp.Or(g.Layout.RowsPerImage, CopyStrideUndefined)),
 	})
 }
 
@@ -231,8 +231,8 @@ func (g *TexelCopyTextureInfo) toJS() js.Value {
 func (g *TexelCopyBufferLayout) toJS() js.Value {
 	return js.ValueOf(map[string]any{
 		"offset":       g.Offset,
-		"bytesPerRow":  g.BytesPerRow,
-		"rowsPerImage": g.RowsPerImage,
+		"bytesPerRow":  uint32ToJS(cmp.Or(g.BytesPerRow, CopyStrideUndefined)),
+		"rowsPerImage": uint32ToJS(cmp.Or(g.RowsPerImage, CopyStrideUndefined)),
 	})
 }
 
