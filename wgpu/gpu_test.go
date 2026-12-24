@@ -661,3 +661,62 @@ func TestPipelineStatisticsQuery(t *testing.T) {
 
 	require.Equal(t, []uint64{12}, FromBytes[uint64](readBuffer(t, device, queue, result)))
 }
+
+func TestImmediatesUpToLimit(t *testing.T) {
+	instance := CreateInstance(nil)
+	t.Cleanup(instance.Release)
+
+	device, _ := newTestDeviceWith(t, instance, &DeviceDescriptor{
+		RequiredFeatures: []FeatureName{NativeFeatureImmediates},
+		RequiredLimits:   &Limits{MaxImmediateSize: 64},
+	})
+
+	layout, err := device.TryCreatePipelineLayout(&PipelineLayoutDescriptor{EnableImmediates: true})
+	require.NoError(t, err)
+	defer layout.Release()
+
+	shader := device.CreateShaderModule(&ShaderModuleDescriptor{
+		WGSLSource: &ShaderSourceWGSL{Code: `
+var<immediate> color: vec4f;
+@vertex fn vs() -> @builtin(position) vec4f { return vec4f(); }
+@fragment fn fs() -> @location(0) vec4f { return color; }`},
+	})
+	defer shader.Release()
+
+	pipeline, err := device.TryCreateRenderPipeline(&RenderPipelineDescriptor{
+		Layout:      layout,
+		Vertex:      VertexState{Module: shader},
+		Multisample: MultisampleState{Mask: 0xffffffff},
+		Fragment: &FragmentState{
+			Module:  shader,
+			Targets: []ColorTargetState{{Format: TextureFormatRGBA8Unorm, WriteMask: ColorWriteMaskAll}},
+		},
+	})
+	require.NoError(t, err)
+	defer pipeline.Release()
+
+	texture := device.CreateTexture(&TextureDescriptor{
+		Usage:  TextureUsageRenderAttachment,
+		Size:   Extent3D{Width: 1},
+		Format: TextureFormatRGBA8Unorm,
+	})
+	defer texture.Release()
+	view := texture.CreateView(nil)
+	defer view.Release()
+
+	encoder := device.CreateCommandEncoder(nil)
+	defer encoder.Release()
+
+	pass := encoder.BeginRenderPass(&RenderPassDescriptor{
+		ColorAttachments: []RenderPassColorAttachment{{View: view, LoadOp: LoadOpClear, StoreOp: StoreOpStore}},
+	})
+	pass.SetPipeline(pipeline)
+	pass.SetImmediates(0, make([]byte, 64))
+	pass.Draw(3, 1, 0, 0)
+	pass.End()
+	pass.Release()
+
+	commands, err := encoder.TryFinish(nil)
+	require.NoError(t, err)
+	commands.Release()
+}
