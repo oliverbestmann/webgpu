@@ -372,16 +372,16 @@ func (g *ProgrammableStageDescriptor) toJS() js.Value {
 }
 
 // toJS converts the limits to a JS GPUSupportedLimits-style object,
-// only including the limits that are not undefined.
+// only including the limits that are set.
 func (g *Limits) toJS() map[string]any {
 	result := make(map[string]any)
 	u32 := func(name string, v uint32) {
-		if v != LimitU32Undefined {
+		if v != 0 && v != LimitU32Undefined {
 			result[name] = v
 		}
 	}
 	u64 := func(name string, v uint64) {
-		if v != LimitU64Undefined {
+		if v != 0 && v != LimitU64Undefined {
 			result[name] = v
 		}
 	}

@@ -171,3 +171,12 @@ func TestEntryPointDefault(t *testing.T) {
 		}
 	}
 }
+
+func TestLimitsOmitUnset(t *testing.T) {
+	limits := DefaultLimits()
+	limits.MaxBufferSize = 0
+	limits.MaxBindGroups = 5
+	if got, want := jsonOf(js.ValueOf(limits.toJS())), `{"maxBindGroups":5}`; got != want {
+		t.Fatalf("got %s, want %s", got, want)
+	}
+}

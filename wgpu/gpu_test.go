@@ -543,3 +543,27 @@ func TestCreateSamplerDefaults(t *testing.T) {
 	require.NoError(t, err)
 	sampler.Release()
 }
+
+func TestRequestDeviceWithSomeLimits(t *testing.T) {
+	instance := CreateInstance(nil)
+	defer instance.Release()
+
+	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{ForceFallbackAdapter: true})
+	require.NoError(t, err)
+	defer adapter.Release()
+
+	defaults, err := adapter.RequestDevice(nil)
+	require.NoError(t, err)
+	defer defaults.Release()
+
+	want := defaults.GetLimits()
+	want.MaxBindGroups++
+
+	device, err := adapter.RequestDevice(&DeviceDescriptor{
+		RequiredLimits: &Limits{MaxBindGroups: want.MaxBindGroups},
+	})
+	require.NoError(t, err)
+	defer device.Release()
+
+	require.Equal(t, want, device.GetLimits())
+}
