@@ -10,6 +10,7 @@ package wgpu
 */
 import "C"
 import (
+	"cmp"
 	"runtime"
 	"unsafe"
 )
@@ -119,13 +120,15 @@ func (g *RenderBundleEncoder) SetBindGroup(groupIndex uint32, group *BindGroup, 
 	runtime.KeepAlive(group)
 }
 
+// SetIndexBuffer sets the index buffer for the draws that follow.
+// The size defaults to the rest of the buffer if it is 0 or WholeSize.
 func (g *RenderBundleEncoder) SetIndexBuffer(buffer *Buffer, format IndexFormat, offset uint64, size uint64) {
 	C.wgpuRenderBundleEncoderSetIndexBuffer(
 		g.use().ref,
 		buffer.use().ref,
 		C.WGPUIndexFormat(format),
 		C.uint64_t(offset),
-		C.uint64_t(size),
+		C.uint64_t(cmp.Or(size, WholeSize)),
 	)
 	runtime.KeepAlive(g)
 	runtime.KeepAlive(buffer)
@@ -137,13 +140,15 @@ func (g *RenderBundleEncoder) SetPipeline(pipeline *RenderPipeline) {
 	runtime.KeepAlive(pipeline)
 }
 
+// SetVertexBuffer sets the vertex buffer of the slot for the draws that follow.
+// The size defaults to the rest of the buffer if it is 0 or WholeSize.
 func (g *RenderBundleEncoder) SetVertexBuffer(slot uint32, buffer *Buffer, offset uint64, size uint64) {
 	C.wgpuRenderBundleEncoderSetVertexBuffer(
 		g.use().ref,
 		C.uint32_t(slot),
 		buffer.use().ref,
 		C.uint64_t(offset),
-		C.uint64_t(size),
+		C.uint64_t(cmp.Or(size, WholeSize)),
 	)
 	runtime.KeepAlive(g)
 	runtime.KeepAlive(buffer)

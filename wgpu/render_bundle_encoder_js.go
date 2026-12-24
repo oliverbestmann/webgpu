@@ -2,7 +2,10 @@
 
 package wgpu
 
-import "syscall/js"
+import (
+	"cmp"
+	"syscall/js"
+)
 
 func (g *RenderBundleDescriptor) toJS() js.Value {
 	return js.ValueOf(map[string]any{"label": labelToJS(g.Label)})
@@ -23,14 +26,18 @@ func (g *RenderBundleEncoder) SetBindGroup(groupIndex uint32, group *BindGroup, 
 
 // SetVertexBuffer as described:
 // https://gpuweb.github.io/gpuweb/#dom-gpurendercommandsmixin-setvertexbuffer
+//
+// The size defaults to the rest of the buffer if it is 0 or WholeSize.
 func (g *RenderBundleEncoder) SetVertexBuffer(slot uint32, buffer *Buffer, offset uint64, size uint64) {
-	g.jsValue.Call("setVertexBuffer", slot, pointerToJS(buffer), offset, uint64ToJS(size))
+	g.jsValue.Call("setVertexBuffer", slot, pointerToJS(buffer), offset, uint64ToJS(cmp.Or(size, WholeSize)))
 }
 
 // SetIndexBuffer as described:
 // https://gpuweb.github.io/gpuweb/#dom-gpurendercommandsmixin-setindexbuffer
+//
+// The size defaults to the rest of the buffer if it is 0 or WholeSize.
 func (g *RenderBundleEncoder) SetIndexBuffer(buffer *Buffer, format IndexFormat, offset uint64, size uint64) {
-	g.jsValue.Call("setIndexBuffer", pointerToJS(buffer), enumToJS(format), offset, uint64ToJS(size))
+	g.jsValue.Call("setIndexBuffer", pointerToJS(buffer), enumToJS(format), offset, uint64ToJS(cmp.Or(size, WholeSize)))
 }
 
 // Draw as described:
