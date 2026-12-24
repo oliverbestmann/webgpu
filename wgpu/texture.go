@@ -16,7 +16,6 @@ package wgpu
 */
 import "C"
 import (
-	"cmp"
 	"runtime"
 )
 
@@ -28,15 +27,15 @@ func (g *Texture) initView(view *TextureView, descriptor *TextureViewDescriptor)
 
 	if descriptor != nil {
 		// wgpu-native aborts the process if one of the counts is 0
-		desc = &C.WGPUTextureViewDescriptor{
-			format:          C.WGPUTextureFormat(descriptor.Format),
-			dimension:       C.WGPUTextureViewDimension(descriptor.Dimension),
-			baseMipLevel:    C.uint32_t(descriptor.BaseMipLevel),
-			mipLevelCount:   C.uint32_t(cmp.Or(descriptor.MipLevelCount, MipLevelCountUndefined)),
-			baseArrayLayer:  C.uint32_t(descriptor.BaseArrayLayer),
-			arrayLayerCount: C.uint32_t(cmp.Or(descriptor.ArrayLayerCount, ArrayLayerCountUndefined)),
-			aspect:          C.WGPUTextureAspect(descriptor.Aspect),
-		}
+		value := initTextureView
+		desc = &value
+		desc.format = C.WGPUTextureFormat(descriptor.Format)
+		desc.dimension = C.WGPUTextureViewDimension(descriptor.Dimension)
+		desc.baseMipLevel = C.uint32_t(descriptor.BaseMipLevel)
+		setIfSet(&desc.mipLevelCount, descriptor.MipLevelCount)
+		desc.baseArrayLayer = C.uint32_t(descriptor.BaseArrayLayer)
+		setIfSet(&desc.arrayLayerCount, descriptor.ArrayLayerCount)
+		desc.aspect = C.WGPUTextureAspect(descriptor.Aspect)
 
 		label := stringViewOf(descriptor.Label)
 		defer label.Release()

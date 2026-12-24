@@ -744,18 +744,18 @@ func (g *Device) TryCreateSampler(descriptor *SamplerDescriptor) (*Sampler, erro
 	var desc *C.WGPUSamplerDescriptor
 
 	if descriptor != nil {
-		desc = &C.WGPUSamplerDescriptor{
-			addressModeU:  C.WGPUAddressMode(descriptor.AddressModeU),
-			addressModeV:  C.WGPUAddressMode(descriptor.AddressModeV),
-			addressModeW:  C.WGPUAddressMode(descriptor.AddressModeW),
-			magFilter:     C.WGPUFilterMode(descriptor.MagFilter),
-			minFilter:     C.WGPUFilterMode(descriptor.MinFilter),
-			mipmapFilter:  C.WGPUMipmapFilterMode(descriptor.MipmapFilter),
-			lodMinClamp:   C.float(descriptor.LodMinClamp),
-			lodMaxClamp:   C.float(descriptor.LodMaxClamp),
-			compare:       C.WGPUCompareFunction(descriptor.Compare),
-			maxAnisotropy: C.uint16_t(cmp.Or(descriptor.MaxAnisotropy, 1)),
-		}
+		value := initSampler
+		desc = &value
+		desc.addressModeU = C.WGPUAddressMode(descriptor.AddressModeU)
+		desc.addressModeV = C.WGPUAddressMode(descriptor.AddressModeV)
+		desc.addressModeW = C.WGPUAddressMode(descriptor.AddressModeW)
+		desc.magFilter = C.WGPUFilterMode(descriptor.MagFilter)
+		desc.minFilter = C.WGPUFilterMode(descriptor.MinFilter)
+		desc.mipmapFilter = C.WGPUMipmapFilterMode(descriptor.MipmapFilter)
+		desc.lodMinClamp = C.float(descriptor.LodMinClamp)
+		desc.lodMaxClamp = C.float(descriptor.LodMaxClamp)
+		desc.compare = C.WGPUCompareFunction(descriptor.Compare)
+		setIfSet(&desc.maxAnisotropy, descriptor.MaxAnisotropy)
 
 		if descriptor.Label != "" {
 			label := C.CString(descriptor.Label)
@@ -925,18 +925,15 @@ func (g *Device) TryCreateTexture(descriptor *TextureDescriptor) (*Texture, erro
 	var desc C.WGPUTextureDescriptor
 
 	if descriptor != nil {
-		desc = C.WGPUTextureDescriptor{
-			usage:     C.WGPUTextureUsage(descriptor.Usage),
-			dimension: C.WGPUTextureDimension(descriptor.Dimension),
-			size: C.WGPUExtent3D{
-				width:              C.uint32_t(descriptor.Size.Width),
-				height:             C.uint32_t(cmp.Or(descriptor.Size.Height, 1)),
-				depthOrArrayLayers: C.uint32_t(cmp.Or(descriptor.Size.DepthOrArrayLayers, 1)),
-			},
-			format:        C.WGPUTextureFormat(descriptor.Format),
-			mipLevelCount: C.uint32_t(cmp.Or(descriptor.MipLevelCount, 1)),
-			sampleCount:   C.uint32_t(cmp.Or(descriptor.SampleCount, 1)),
-		}
+		desc = initTexture
+		desc.usage = C.WGPUTextureUsage(descriptor.Usage)
+		desc.dimension = C.WGPUTextureDimension(descriptor.Dimension)
+		desc.size.width = C.uint32_t(descriptor.Size.Width)
+		setIfSet(&desc.size.height, descriptor.Size.Height)
+		setIfSet(&desc.size.depthOrArrayLayers, descriptor.Size.DepthOrArrayLayers)
+		desc.format = C.WGPUTextureFormat(descriptor.Format)
+		setIfSet(&desc.mipLevelCount, descriptor.MipLevelCount)
+		setIfSet(&desc.sampleCount, descriptor.SampleCount)
 
 		if len(descriptor.ViewFormats) > 0 {
 			viewsCount := len(descriptor.ViewFormats)

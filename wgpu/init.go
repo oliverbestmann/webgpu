@@ -14,6 +14,9 @@ var (
 	initLimits           = C.WGPU_LIMITS_INIT
 	initMultisampleState = C.WGPU_MULTISAMPLE_STATE_INIT
 	initNativeLimits     = C.WGPU_NATIVE_LIMITS_INIT
+	initSampler          = C.WGPU_SAMPLER_DESCRIPTOR_INIT
+	initTexture          = C.WGPU_TEXTURE_DESCRIPTOR_INIT
+	initTextureView      = C.WGPU_TEXTURE_VIEW_DESCRIPTOR_INIT
 	initVertexState      = C.WGPU_VERTEX_STATE_INIT
 )
 
