@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"syscall/js"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func jsonOf(v js.Value) string {
@@ -122,14 +124,10 @@ func TestTexelCopyDefaultStrides(t *testing.T) {
 		{Offset: 4},
 		{Offset: 4, BytesPerRow: CopyStrideUndefined, RowsPerImage: CopyStrideUndefined},
 	} {
-		if got, want := jsonOf(layout.toJS()), `{"offset":4}`; got != want {
-			t.Fatalf("got  %s\nwant %s", got, want)
-		}
+		require.JSONEq(t, `{"offset":4}`, jsonOf(layout.toJS()))
 
 		info := TexelCopyBufferInfo{Buffer: buffer, Layout: layout}
-		if got, want := jsonOf(info.toJS()), `{"buffer":"buffer","offset":4}`; got != want {
-			t.Fatalf("got  %s\nwant %s", got, want)
-		}
+		require.JSONEq(t, `{"buffer":"buffer","offset":4}`, jsonOf(info.toJS()))
 	}
 }
 
@@ -142,15 +140,11 @@ func TestTextureDescriptorDefaults(t *testing.T) {
 		MipLevelCount: 1,
 		SampleCount:   1,
 	}).toJS())
-	if got != want {
-		t.Fatalf("got  %s\nwant %s", got, want)
-	}
+	require.JSONEq(t, want, got)
 }
 
 func TestSampleCountDefaults(t *testing.T) {
-	if got, want := jsonOf(MultisampleState{}.toJS()), `{"count":1,"mask":0,"alphaToCoverageEnabled":false}`; got != want {
-		t.Fatalf("got  %s\nwant %s", got, want)
-	}
+	require.JSONEq(t, `{"count":1,"mask":0,"alphaToCoverageEnabled":false}`, jsonOf(MultisampleState{}.toJS()))
 
 	if got := (&RenderBundleEncoderDescriptor{}).toJS().Get("sampleCount").Int(); got != 1 {
 		t.Fatalf("got a sample count of %d, want 1", got)
@@ -176,9 +170,7 @@ func TestLimitsOmitUnset(t *testing.T) {
 	limits := DefaultLimits()
 	limits.MaxBufferSize = 0
 	limits.MaxBindGroups = 5
-	if got, want := jsonOf(js.ValueOf(limits.toJS())), `{"maxBindGroups":5}`; got != want {
-		t.Fatalf("got %s, want %s", got, want)
-	}
+	require.JSONEq(t, `{"maxBindGroups":5}`, jsonOf(js.ValueOf(limits.toJS())))
 }
 
 func TestWholeSizeIsUndefined(t *testing.T) {
