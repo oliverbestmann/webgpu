@@ -734,7 +734,7 @@ func (g *Device) TryCreateSampler(descriptor *SamplerDescriptor) (*Sampler, erro
 			lodMinClamp:   C.float(descriptor.LodMinClamp),
 			lodMaxClamp:   C.float(descriptor.LodMaxClamp),
 			compare:       C.WGPUCompareFunction(descriptor.Compare),
-			maxAnisotropy: C.uint16_t(descriptor.MaxAnisotropy),
+			maxAnisotropy: C.uint16_t(cmp.Or(descriptor.MaxAnisotropy, 1)),
 		}
 
 		if descriptor.Label != "" {

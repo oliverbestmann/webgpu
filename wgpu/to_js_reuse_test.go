@@ -156,3 +156,9 @@ func TestSampleCountDefaults(t *testing.T) {
 		t.Fatalf("got a sample count of %d, want 1", got)
 	}
 }
+
+func TestSamplerDefaultAnisotropy(t *testing.T) {
+	if got := (&SamplerDescriptor{}).toJS().Get("maxAnisotropy").Int(); got != 1 {
+		t.Fatalf("got %d, want 1", got)
+	}
+}
