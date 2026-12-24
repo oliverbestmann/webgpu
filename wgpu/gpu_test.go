@@ -304,8 +304,8 @@ func testRenderQuad(t *testing.T, useBundle bool) {
 		})
 		bundleEncoder.SetPipeline(pipeline)
 		bundleEncoder.SetBindGroup(0, bindGroup, nil)
-		bundleEncoder.SetVertexBuffer(0, vertices, 0, WholeSize)
-		bundleEncoder.SetIndexBuffer(indices, IndexFormatUint16, 0, WholeSize)
+		bundleEncoder.SetVertexBuffer(0, vertices, 0, 0)
+		bundleEncoder.SetIndexBuffer(indices, IndexFormatUint16, 0, 0)
 		bundleEncoder.DrawIndexed(6, 1, 0, 2, 0)
 		bundle := bundleEncoder.Finish(nil)
 		bundleEncoder.Release()
@@ -315,8 +315,8 @@ func testRenderQuad(t *testing.T, useBundle bool) {
 	} else {
 		pass.SetPipeline(pipeline)
 		pass.SetBindGroup(0, bindGroup, nil)
-		pass.SetVertexBuffer(0, vertices, 0, WholeSize)
-		pass.SetIndexBuffer(indices, IndexFormatUint16, 0, WholeSize)
+		pass.SetVertexBuffer(0, vertices, 0, 0)
+		pass.SetIndexBuffer(indices, IndexFormatUint16, 0, 0)
 		pass.DrawIndexed(6, 1, 0, 2, 0)
 	}
 
