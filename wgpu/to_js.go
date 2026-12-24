@@ -141,7 +141,7 @@ func (g *DeviceDescriptor) toJS() js.Value {
 
 func (g *SurfaceConfiguration) toJS() js.Value {
 	result := make(map[string]any)
-	result["usage"] = uint32(g.Usage)
+	result["usage"] = uint32(cmp.Or(g.Usage, TextureUsageRenderAttachment))
 	result["format"] = enumToJS(g.Format)
 	result["alphaMode"] = enumToJS(g.AlphaMode)
 	result["viewFormats"] = sliceToJS(g.ViewFormats, enumToJS[TextureFormat])

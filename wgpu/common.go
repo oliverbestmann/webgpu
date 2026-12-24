@@ -84,6 +84,7 @@ type Origin3D struct {
 // SurfaceConfiguration corresponding to GPUCanvasConfiguration:
 // https://gpuweb.github.io/gpuweb/#dictdef-gpucanvasconfiguration
 type SurfaceConfiguration struct {
+	// Usage defaults to TextureUsageRenderAttachment if it is 0.
 	Usage                      TextureUsage
 	Format                     TextureFormat
 	Width                      uint32

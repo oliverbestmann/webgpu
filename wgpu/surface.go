@@ -8,6 +8,7 @@ package wgpu
 */
 import "C"
 import (
+	"cmp"
 	"errors"
 	"runtime"
 	"unsafe"
@@ -76,7 +77,7 @@ func (g *Surface) Configure(device *Device, config *SurfaceConfiguration) {
 		cfg = &C.WGPUSurfaceConfiguration{
 			device:      s.device,
 			format:      C.WGPUTextureFormat(config.Format),
-			usage:       C.WGPUTextureUsage(config.Usage),
+			usage:       C.WGPUTextureUsage(cmp.Or(config.Usage, TextureUsageRenderAttachment)),
 			alphaMode:   C.WGPUCompositeAlphaMode(config.AlphaMode),
 			width:       C.uint32_t(config.Width),
 			height:      C.uint32_t(config.Height),
