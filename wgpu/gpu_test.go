@@ -390,6 +390,10 @@ func TestErrorNamesExportedMethod(t *testing.T) {
 	_, err := encoderWithOpenPass().TryFinish(nil)
 	require.ErrorContains(t, err, "wgpu.(*CommandEncoder).TryFinish: ")
 
+	texture, _ := newTestTarget(t, device)
+	_, err = texture.TryCreateView(&TextureViewDescriptor{Format: TextureFormatRGBA8Unorm, BaseMipLevel: 5, MipLevelCount: 1, ArrayLayerCount: 1})
+	require.ErrorContains(t, err, "wgpu.(*Texture).TryCreateView: ")
+
 	defer func() {
 		err, _ := recover().(error)
 		require.ErrorContains(t, err, "wgpu.(*CommandEncoder).Finish: ")

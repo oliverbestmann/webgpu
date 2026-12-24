@@ -17,7 +17,8 @@ package wgpu
 import "C"
 import "runtime"
 
-func (g *Texture) TryCreateView(descriptor *TextureViewDescriptor) (*TextureView, error) {
+//go:noinline
+func (g *Texture) initView(view *TextureView, descriptor *TextureViewDescriptor) error {
 	defer runtime.KeepAlive(g)
 
 	var desc *C.WGPUTextureViewDescriptor
@@ -49,10 +50,11 @@ func (g *Texture) TryCreateView(descriptor *TextureViewDescriptor) (*TextureView
 	)
 	if err := errh.ToError(); err != nil {
 		C.wgpuTextureViewRelease(ref)
-		return nil, err
+		return err
 	}
 
-	return newTextureView(ref), nil
+	view.init(ref)
+	return nil
 }
 
 func (g *Texture) Destroy() {
