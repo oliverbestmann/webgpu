@@ -2,7 +2,8 @@
 
 package wgpu
 
-func (g *CommandEncoder) initRenderPass(pass *RenderPassEncoder, descriptor *RenderPassDescriptor) error {
+func (g *CommandEncoder) initRenderPass(pass *RenderPassEncoder, descriptor *RenderPassDescriptor) (err error) {
+	defer handleJsException(&err)
 	pass.jsValue = g.jsValue.Call("beginRenderPass", pointerToJS(descriptor))
 	return nil
 }
