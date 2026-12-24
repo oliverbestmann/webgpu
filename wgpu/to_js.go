@@ -285,7 +285,12 @@ func (g *RenderPassDescriptor) toJS() js.Value {
 }
 
 // toJS fills the reused attachment object at idx.
+// It returns null for an unused slot, which has no view.
 func (g *RenderPassColorAttachment) toJS(idx int) js.Value {
+	if g.View == nil {
+		return js.Null()
+	}
+
 	clearValue := renderPassClearValues.get(idx)
 	clearValue.SetIndex(0, g.ClearValue.R)
 	clearValue.SetIndex(1, g.ClearValue.G)
