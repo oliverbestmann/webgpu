@@ -522,3 +522,22 @@ func TestBindGroupLayoutEntryDefaults(t *testing.T) {
 		layout.Release()
 	}
 }
+
+func TestDepthWriteEnabledUndefined(t *testing.T) {
+	device, _ := newTestDevice(t)
+
+	shader := device.CreateShaderModule(&ShaderModuleDescriptor{
+		WGSLSource: &ShaderSourceWGSL{Code: `@vertex fn vs() -> @builtin(position) vec4f { return vec4f(); }`},
+	})
+	defer shader.Release()
+
+	for _, format := range []TextureFormat{TextureFormatDepth32Float, TextureFormatStencil8} {
+		pipeline, err := device.TryCreateRenderPipeline(&RenderPipelineDescriptor{
+			Vertex:       VertexState{Module: shader, EntryPoint: "vs"},
+			DepthStencil: &DepthStencilState{Format: format, DepthWriteEnabled: OptionalBoolUndefined},
+			Multisample:  MultisampleState{Count: 1, Mask: 0xffffffff},
+		})
+		require.NoError(t, err)
+		pipeline.Release()
+	}
+}
