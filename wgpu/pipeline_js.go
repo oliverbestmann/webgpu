@@ -2,7 +2,10 @@
 
 package wgpu
 
-import "syscall/js"
+import (
+	"cmp"
+	"syscall/js"
+)
 
 // PipelineLayoutDescriptor as described:
 // https://gpuweb.github.io/gpuweb/#dictdef-gpupipelinelayoutdescriptor
@@ -135,6 +138,7 @@ func (g DepthStencilState) toJS() js.Value {
 // MultisampleState as described:
 // https://gpuweb.github.io/gpuweb/#dictdef-gpumultisamplestate
 type MultisampleState struct {
+	// Count defaults to 1 if it is 0.
 	Count                  uint32
 	Mask                   uint32
 	AlphaToCoverageEnabled bool
@@ -142,7 +146,7 @@ type MultisampleState struct {
 
 func (g MultisampleState) toJS() js.Value {
 	result := make(map[string]any)
-	result["count"] = g.Count
+	result["count"] = cmp.Or(g.Count, 1)
 	result["mask"] = g.Mask
 	result["alphaToCoverageEnabled"] = g.AlphaToCoverageEnabled
 	return js.ValueOf(result)

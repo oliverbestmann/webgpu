@@ -430,7 +430,7 @@ func (g *Device) TryCreateRenderBundleEncoder(descriptor *RenderBundleEncoderDes
 		}
 
 		desc.depthStencilFormat = C.WGPUTextureFormat(descriptor.DepthStencilFormat)
-		desc.sampleCount = C.uint32_t(descriptor.SampleCount)
+		desc.sampleCount = C.uint32_t(cmp.Or(descriptor.SampleCount, 1))
 		desc.depthReadOnly = cBool(descriptor.DepthReadOnly)
 		desc.stencilReadOnly = cBool(descriptor.StencilReadOnly)
 	}
@@ -510,6 +510,7 @@ type DepthStencilState struct {
 }
 
 type MultisampleState struct {
+	// Count defaults to 1 if it is 0.
 	Count                  uint32
 	Mask                   uint32
 	AlphaToCoverageEnabled bool
@@ -631,7 +632,7 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 		}
 
 		desc.multisample = C.WGPUMultisampleState{
-			count:                  C.uint32_t(descriptor.Multisample.Count),
+			count:                  C.uint32_t(cmp.Or(descriptor.Multisample.Count, 1)),
 			mask:                   C.uint32_t(descriptor.Multisample.Mask),
 			alphaToCoverageEnabled: cBool(descriptor.Multisample.AlphaToCoverageEnabled),
 		}
