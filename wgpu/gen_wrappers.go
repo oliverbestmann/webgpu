@@ -8,6 +8,8 @@ func (p *Buffer) MapAsync(mode MapMode, offset uint64, size uint64, callback Buf
 
 func (p *Buffer) Unmap() { err := p.TryUnmap(); panicIf(err, "Buffer.Unmap failed") }
 
+// TryClearBuffer fills the range with zeros. Use WholeSize to clear the rest
+// of the buffer. A size of 0 does nothing.
 func (p *CommandEncoder) ClearBuffer(buffer *Buffer, offset uint64, size uint64) {
 	err := p.TryClearBuffer(buffer, offset, size)
 	panicIf(err, "CommandEncoder.ClearBuffer failed")
