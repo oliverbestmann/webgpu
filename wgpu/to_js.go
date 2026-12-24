@@ -92,10 +92,10 @@ func pointerToJS[T any, P interface {
 	return v.toJS()
 }
 
-// uint32ToJS converts the given uint32 value to a type that can be
-// passed as an argument to JavaScript.
+// uint32ToJS returns undefined if the value is 0 or LimitU32Undefined, so that the
+// browser uses its default. Don't use it for fields where 0 is a valid value.
 func uint32ToJS(v uint32) any {
-	if v == LimitU32Undefined {
+	if v == 0 || v == LimitU32Undefined {
 		return js.Undefined()
 	}
 	return v
@@ -141,7 +141,7 @@ func (g *DeviceDescriptor) toJS() js.Value {
 
 func (g *SurfaceConfiguration) toJS() js.Value {
 	result := make(map[string]any)
-	result["usage"] = uint32(cmp.Or(g.Usage, TextureUsageRenderAttachment))
+	result["usage"] = uint32ToJS(uint32(g.Usage))
 	result["format"] = enumToJS(g.Format)
 	result["alphaMode"] = enumToJS(g.AlphaMode)
 	result["viewFormats"] = sliceToJS(g.ViewFormats, enumToJS[TextureFormat])
@@ -149,7 +149,7 @@ func (g *SurfaceConfiguration) toJS() js.Value {
 }
 
 func (g *TextureDescriptor) toJS() js.Value {
-	size := g.Size
+	size := g.Size // an array, so it can't leave out a value
 	size.Height = cmp.Or(size.Height, 1)
 	size.DepthOrArrayLayers = cmp.Or(size.DepthOrArrayLayers, 1)
 
@@ -159,8 +159,8 @@ func (g *TextureDescriptor) toJS() js.Value {
 		"dimension":     enumToJS(g.Dimension),
 		"size":          size.toJS(),
 		"format":        enumToJS(g.Format),
-		"mipLevelCount": cmp.Or(g.MipLevelCount, 1),
-		"sampleCount":   cmp.Or(g.SampleCount, 1),
+		"mipLevelCount": uint32ToJS(g.MipLevelCount),
+		"sampleCount":   uint32ToJS(g.SampleCount),
 		"viewFormats":   sliceToJS(g.ViewFormats, enumToJS[TextureFormat]),
 	})
 }
@@ -173,9 +173,9 @@ func (g *TextureViewDescriptor) toJS() js.Value {
 	result.Set("format", enumToJS(g.Format))
 	result.Set("dimension", enumToJS(g.Dimension))
 	result.Set("baseMipLevel", g.BaseMipLevel)
-	result.Set("mipLevelCount", uint32ToJS(cmp.Or(g.MipLevelCount, MipLevelCountUndefined)))
+	result.Set("mipLevelCount", uint32ToJS(g.MipLevelCount))
 	result.Set("baseArrayLayer", g.BaseArrayLayer)
-	result.Set("arrayLayerCount", uint32ToJS(cmp.Or(g.ArrayLayerCount, ArrayLayerCountUndefined)))
+	result.Set("arrayLayerCount", uint32ToJS(g.ArrayLayerCount))
 	result.Set("aspect", enumToJS(g.Aspect))
 	return result
 }
@@ -192,7 +192,7 @@ func (g *RenderBundleEncoderDescriptor) toJS() js.Value {
 		"label":              labelToJS(g.Label),
 		"colorFormats":       sliceToJS(g.ColorFormats, enumToJS[TextureFormat]),
 		"depthStencilFormat": enumToJS(g.DepthStencilFormat),
-		"sampleCount":        cmp.Or(g.SampleCount, 1),
+		"sampleCount":        uint32ToJS(g.SampleCount),
 		"depthReadOnly":      g.DepthReadOnly,
 		"stencilReadOnly":    g.StencilReadOnly,
 	})
@@ -218,8 +218,8 @@ func (g *TexelCopyBufferInfo) toJS() js.Value {
 	return js.ValueOf(map[string]any{
 		"buffer":       pointerToJS(g.Buffer),
 		"offset":       g.Layout.Offset,
-		"bytesPerRow":  uint32ToJS(cmp.Or(g.Layout.BytesPerRow, CopyStrideUndefined)),
-		"rowsPerImage": uint32ToJS(cmp.Or(g.Layout.RowsPerImage, CopyStrideUndefined)),
+		"bytesPerRow":  uint32ToJS(g.Layout.BytesPerRow),
+		"rowsPerImage": uint32ToJS(g.Layout.RowsPerImage),
 	})
 }
 
@@ -235,8 +235,8 @@ func (g *TexelCopyTextureInfo) toJS() js.Value {
 func (g *TexelCopyBufferLayout) toJS() js.Value {
 	return js.ValueOf(map[string]any{
 		"offset":       g.Offset,
-		"bytesPerRow":  uint32ToJS(cmp.Or(g.BytesPerRow, CopyStrideUndefined)),
-		"rowsPerImage": uint32ToJS(cmp.Or(g.RowsPerImage, CopyStrideUndefined)),
+		"bytesPerRow":  uint32ToJS(g.BytesPerRow),
+		"rowsPerImage": uint32ToJS(g.RowsPerImage),
 	})
 }
 
@@ -356,7 +356,7 @@ func (g *SamplerDescriptor) toJS() js.Value {
 	result["lodMinClamp"] = g.LodMinClamp
 	result["lodMaxClamp"] = g.LodMaxClamp
 	result["compare"] = enumToJS(g.Compare)
-	result["maxAnisotropy"] = cmp.Or(g.MaxAnisotropy, 1)
+	result["maxAnisotropy"] = uint32ToJS(uint32(g.MaxAnisotropy))
 	return js.ValueOf(result)
 }
 

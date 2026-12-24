@@ -3,7 +3,6 @@
 package wgpu
 
 import (
-	"cmp"
 	"syscall/js"
 )
 
@@ -149,7 +148,7 @@ type MultisampleState struct {
 
 func (g MultisampleState) toJS() js.Value {
 	result := make(map[string]any)
-	result["count"] = cmp.Or(g.Count, 1)
+	result["count"] = uint32ToJS(g.Count)
 	result["mask"] = g.Mask
 	result["alphaToCoverageEnabled"] = g.AlphaToCoverageEnabled
 	return js.ValueOf(result)

@@ -133,38 +133,23 @@ func TestTexelCopyDefaultStrides(t *testing.T) {
 
 func TestTextureDescriptorDefaults(t *testing.T) {
 	descriptor := &TextureDescriptor{Usage: TextureUsageCopyDst, Size: Extent3D{Width: 4}}
-	got := jsonOf(descriptor.toJS())
-	want := jsonOf((&TextureDescriptor{
-		Usage:         TextureUsageCopyDst,
-		Size:          Extent3D{Width: 4, Height: 1, DepthOrArrayLayers: 1},
-		MipLevelCount: 1,
-		SampleCount:   1,
-	}).toJS())
-	require.JSONEq(t, want, got)
+	require.JSONEq(t, `{"label":"","usage":2,"size":[4,1,1],"viewFormats":[]}`, jsonOf(descriptor.toJS()))
+
+	descriptor.MipLevelCount = 2
+	descriptor.SampleCount = 4
+	require.JSONEq(t, `{"label":"","usage":2,"size":[4,1,1],"mipLevelCount":2,"sampleCount":4,"viewFormats":[]}`, jsonOf(descriptor.toJS()))
 }
 
-func TestSampleCountDefaults(t *testing.T) {
-	require.JSONEq(t, `{"count":1,"mask":0,"alphaToCoverageEnabled":false}`, jsonOf(MultisampleState{}.toJS()))
+func TestUnsetFieldsAreUndefined(t *testing.T) {
+	require.JSONEq(t, `{"mask":0,"alphaToCoverageEnabled":false}`, jsonOf(MultisampleState{}.toJS()))
+	require.True(t, (&RenderBundleEncoderDescriptor{}).toJS().Get("sampleCount").IsUndefined())
+	require.True(t, (&SamplerDescriptor{}).toJS().Get("maxAnisotropy").IsUndefined())
+	require.True(t, (&SurfaceConfiguration{}).toJS().Get("usage").IsUndefined())
 
-	if got := (&RenderBundleEncoderDescriptor{}).toJS().Get("sampleCount").Int(); got != 1 {
-		t.Fatalf("got a sample count of %d, want 1", got)
-	}
-}
-
-func TestSamplerDefaultAnisotropy(t *testing.T) {
-	if got := (&SamplerDescriptor{}).toJS().Get("maxAnisotropy").Int(); got != 1 {
-		t.Fatalf("got %d, want 1", got)
-	}
-}
-
-func TestSurfaceDefaultUsage(t *testing.T) {
-	for usage, want := range map[TextureUsage]TextureUsage{
-		0:                   TextureUsageRenderAttachment,
-		TextureUsageCopyDst: TextureUsageCopyDst,
-	} {
-		got := (&SurfaceConfiguration{Usage: usage}).toJS().Get("usage").Int()
-		require.Equal(t, int(want), got)
-	}
+	require.Equal(t, 4, MultisampleState{Count: 4}.toJS().Get("count").Int())
+	require.Equal(t, 4, (&RenderBundleEncoderDescriptor{SampleCount: 4}).toJS().Get("sampleCount").Int())
+	require.Equal(t, 8, (&SamplerDescriptor{MaxAnisotropy: 8}).toJS().Get("maxAnisotropy").Int())
+	require.Equal(t, 2, (&SurfaceConfiguration{Usage: TextureUsageCopyDst}).toJS().Get("usage").Int())
 }
 
 func TestEntryPointDefault(t *testing.T) {
