@@ -503,3 +503,22 @@ func TestClearBuffer(t *testing.T) {
 	require.Equal(t, []uint32{0, 2, 3, 4}, clearBuffer(0, 4))
 	require.Equal(t, []uint32{0, 2, 0, 0}, clearBuffer(8, WholeSize))
 }
+
+func TestBindGroupLayoutEntryDefaults(t *testing.T) {
+	device, _ := newTestDevice(t)
+
+	for _, entry := range []BindGroupLayoutEntry{
+		{Buffer: BufferBindingLayout{MinBindingSize: 16}},
+		{Texture: TextureBindingLayout{SampleType: TextureSampleTypeFloat}},
+		{Texture: TextureBindingLayout{ViewDimension: TextureViewDimensionCube}},
+		{StorageTexture: StorageTextureBindingLayout{Format: TextureFormatRGBA8Unorm}},
+	} {
+		entry.Visibility = ShaderStageFragment
+
+		layout, err := device.TryCreateBindGroupLayout(&BindGroupLayoutDescriptor{
+			Entries: []BindGroupLayoutEntry{entry},
+		})
+		require.NoError(t, err, "%+v", entry)
+		layout.Release()
+	}
+}
