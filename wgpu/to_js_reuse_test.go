@@ -38,11 +38,11 @@ func TestRenderPassDescriptorReuse(t *testing.T) {
 
 	// a smaller descriptor must not keep fields or attachments of the previous one
 	small := &RenderPassDescriptor{
-		ColorAttachments: []RenderPassColorAttachment{{View: view, LoadOp: LoadOpLoad, StoreOp: StoreOpDiscard}},
+		ColorAttachments: []RenderPassColorAttachment{{}, {View: view, LoadOp: LoadOpLoad, StoreOp: StoreOpDiscard}},
 	}
 
 	got = jsonOf(small.toJS())
-	want = `{"colorAttachments":[{"view":"view","loadOp":"load","storeOp":"discard","clearValue":[0,0,0,0]}]}`
+	want = `{"colorAttachments":[null,{"view":"view","loadOp":"load","storeOp":"discard","clearValue":[0,0,0,0]}]}`
 	if got != want {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}
