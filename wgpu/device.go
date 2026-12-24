@@ -124,6 +124,17 @@ func (g *Device) TryCreateBindGroupLayout(descriptor *BindGroupLayoutDescriptor)
 			defer free(entries)
 
 			for i, v := range descriptor.Entries {
+				// a type of 0 means that the binding is not used, but here another field is set
+				if v.Buffer != (BufferBindingLayout{}) {
+					v.Buffer.Type = cmp.Or(v.Buffer.Type, BufferBindingTypeUndefined)
+				}
+				if v.Texture != (TextureBindingLayout{}) {
+					v.Texture.SampleType = cmp.Or(v.Texture.SampleType, TextureSampleTypeUndefined)
+				}
+				if v.StorageTexture != (StorageTextureBindingLayout{}) {
+					v.StorageTexture.Access = cmp.Or(v.StorageTexture.Access, StorageTextureAccessUndefined)
+				}
+
 				entriesSlice[i] = C.WGPUBindGroupLayoutEntry{
 					nextInChain: nil,
 					binding:     C.uint32_t(v.Binding),
@@ -141,14 +152,14 @@ func (g *Device) TryCreateBindGroupLayout(descriptor *BindGroupLayoutDescriptor)
 					texture: C.WGPUTextureBindingLayout{
 						nextInChain:   nil,
 						sampleType:    C.WGPUTextureSampleType(v.Texture.SampleType),
-						viewDimension: C.WGPUTextureViewDimension(v.Texture.ViewDimension),
+						viewDimension: C.WGPUTextureViewDimension(cmp.Or(v.Texture.ViewDimension, TextureViewDimension2D)),
 						multisampled:  cBool(v.Texture.Multisampled),
 					},
 					storageTexture: C.WGPUStorageTextureBindingLayout{
 						nextInChain:   nil,
 						access:        C.WGPUStorageTextureAccess(v.StorageTexture.Access),
 						format:        C.WGPUTextureFormat(v.StorageTexture.Format),
-						viewDimension: C.WGPUTextureViewDimension(v.StorageTexture.ViewDimension),
+						viewDimension: C.WGPUTextureViewDimension(cmp.Or(v.StorageTexture.ViewDimension, TextureViewDimension2D)),
 					},
 				}
 			}
