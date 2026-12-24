@@ -677,9 +677,11 @@ func TestImmediatesUpToLimit(t *testing.T) {
 
 	shader := device.CreateShaderModule(&ShaderModuleDescriptor{
 		WGSLSource: &ShaderSourceWGSL{Code: `
-var<immediate> color: vec4f;
+// DX12 only supports structs here, https://github.com/gfx-rs/wgpu/issues/5683
+struct Immediates { color: vec4f }
+var<immediate> immediates: Immediates;
 @vertex fn vs() -> @builtin(position) vec4f { return vec4f(); }
-@fragment fn fs() -> @location(0) vec4f { return color; }`},
+@fragment fn fs() -> @location(0) vec4f { return immediates.color; }`},
 	})
 	defer shader.Release()
 
