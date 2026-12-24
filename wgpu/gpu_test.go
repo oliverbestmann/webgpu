@@ -478,3 +478,28 @@ func TestTextureCopyDefaultStrides(t *testing.T) {
 
 	require.Equal(t, pixels, readBuffer(t, device, queue, buffer))
 }
+
+func TestClearBuffer(t *testing.T) {
+	device, queue := newTestDevice(t)
+
+	buffer := device.CreateBufferInit(&BufferInitDescriptor{
+		Contents: ToBytes([]uint32{1, 2, 3, 4}),
+		Usage:    BufferUsageCopySrc | BufferUsageCopyDst,
+	})
+	defer buffer.Release()
+
+	clearBuffer := func(offset, size uint64) []uint32 {
+		encoder := device.CreateCommandEncoder(nil)
+		defer encoder.Release()
+		require.NoError(t, encoder.TryClearBuffer(buffer, offset, size))
+		commands := encoder.Finish(nil)
+		defer commands.Release()
+		queue.Submit(commands)
+
+		return FromBytes[uint32](readBuffer(t, device, queue, buffer))
+	}
+
+	require.Equal(t, []uint32{1, 2, 3, 4}, clearBuffer(0, 0))
+	require.Equal(t, []uint32{0, 2, 3, 4}, clearBuffer(0, 4))
+	require.Equal(t, []uint32{0, 2, 0, 0}, clearBuffer(8, WholeSize))
+}

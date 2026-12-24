@@ -137,7 +137,14 @@ func (p *CommandEncoder) initRenderPass(pass *RenderPassEncoder, descriptor *Ren
 	return nil
 }
 
+// TryClearBuffer fills the range with zeros. Use WholeSize to clear the rest
+// of the buffer. A size of 0 does nothing.
 func (p *CommandEncoder) TryClearBuffer(buffer *Buffer, offset uint64, size uint64) error {
+	if size == 0 {
+		// wgpu-native aborts the process on a size of 0
+		return nil
+	}
+
 	defer runtime.KeepAlive(p)
 	defer runtime.KeepAlive(buffer)
 
