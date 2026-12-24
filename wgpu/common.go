@@ -195,9 +195,11 @@ type BufferMapCallback func(MapAsyncStatus)
 type QueueWorkDoneCallback func(QueueWorkDoneStatus)
 
 type QuerySetDescriptor struct {
-	Label              string
-	Type               QueryType
-	Count              uint32
+	Label string
+	Type  QueryType
+	Count uint32
+	// PipelineStatistics are the values to query if Type is
+	// QueryType(NativeQueryTypePipelineStatistics). Not supported in the browser.
 	PipelineStatistics []PipelineStatisticName
 }
 
