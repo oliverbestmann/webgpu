@@ -28,6 +28,8 @@ func (v Version) String() string {
 	return "0x" + strconv.FormatUint(uint64(v), 16)
 }
 
+// Limits of an adapter or device. In DeviceDescriptor.RequiredLimits a limit that is 0
+// or undefined (LimitU32Undefined, LimitU64Undefined) requests the default.
 type Limits struct {
 	MaxTextureDimension1D                     uint32
 	MaxTextureDimension2D                     uint32
