@@ -160,6 +160,8 @@ type DeviceLostCallback func(reason DeviceLostReason, message string)
 
 // TextureDescriptor as described:
 // https://gpuweb.github.io/gpuweb/#gputexturedescriptor
+//
+// Size.Height, Size.DepthOrArrayLayers, MipLevelCount and SampleCount default to 1 if they are 0.
 type TextureDescriptor struct {
 	Label         string
 	Usage         TextureUsage

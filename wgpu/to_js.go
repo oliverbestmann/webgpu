@@ -149,14 +149,18 @@ func (g *SurfaceConfiguration) toJS() js.Value {
 }
 
 func (g *TextureDescriptor) toJS() js.Value {
+	size := g.Size
+	size.Height = cmp.Or(size.Height, 1)
+	size.DepthOrArrayLayers = cmp.Or(size.DepthOrArrayLayers, 1)
+
 	return js.ValueOf(map[string]any{
 		"label":         labelToJS(g.Label),
 		"usage":         uint32(g.Usage),
 		"dimension":     enumToJS(g.Dimension),
-		"size":          g.Size.toJS(),
+		"size":          size.toJS(),
 		"format":        enumToJS(g.Format),
-		"mipLevelCount": g.MipLevelCount,
-		"sampleCount":   g.SampleCount,
+		"mipLevelCount": cmp.Or(g.MipLevelCount, 1),
+		"sampleCount":   cmp.Or(g.SampleCount, 1),
 		"viewFormats":   sliceToJS(g.ViewFormats, enumToJS[TextureFormat]),
 	})
 }

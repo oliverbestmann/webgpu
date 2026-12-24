@@ -132,3 +132,17 @@ func TestTexelCopyDefaultStrides(t *testing.T) {
 		}
 	}
 }
+
+func TestTextureDescriptorDefaults(t *testing.T) {
+	descriptor := &TextureDescriptor{Usage: TextureUsageCopyDst, Size: Extent3D{Width: 4}}
+	got := jsonOf(descriptor.toJS())
+	want := jsonOf((&TextureDescriptor{
+		Usage:         TextureUsageCopyDst,
+		Size:          Extent3D{Width: 4, Height: 1, DepthOrArrayLayers: 1},
+		MipLevelCount: 1,
+		SampleCount:   1,
+	}).toJS())
+	if got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+}

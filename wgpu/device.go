@@ -908,12 +908,12 @@ func (g *Device) TryCreateTexture(descriptor *TextureDescriptor) (*Texture, erro
 			dimension: C.WGPUTextureDimension(descriptor.Dimension),
 			size: C.WGPUExtent3D{
 				width:              C.uint32_t(descriptor.Size.Width),
-				height:             C.uint32_t(descriptor.Size.Height),
-				depthOrArrayLayers: C.uint32_t(descriptor.Size.DepthOrArrayLayers),
+				height:             C.uint32_t(cmp.Or(descriptor.Size.Height, 1)),
+				depthOrArrayLayers: C.uint32_t(cmp.Or(descriptor.Size.DepthOrArrayLayers, 1)),
 			},
 			format:        C.WGPUTextureFormat(descriptor.Format),
-			mipLevelCount: C.uint32_t(descriptor.MipLevelCount),
-			sampleCount:   C.uint32_t(descriptor.SampleCount),
+			mipLevelCount: C.uint32_t(cmp.Or(descriptor.MipLevelCount, 1)),
+			sampleCount:   C.uint32_t(cmp.Or(descriptor.SampleCount, 1)),
 		}
 
 		if len(descriptor.ViewFormats) > 0 {

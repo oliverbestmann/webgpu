@@ -273,12 +273,9 @@ func testRenderQuad(t *testing.T, useBundle bool) {
 	defer bindGroup.Release()
 
 	texture := device.CreateTexture(&TextureDescriptor{
-		Usage:         TextureUsageRenderAttachment | TextureUsageCopySrc,
-		Dimension:     TextureDimension2D,
-		Size:          Extent3D{Width: size, Height: size, DepthOrArrayLayers: 1},
-		Format:        format,
-		MipLevelCount: 1,
-		SampleCount:   1,
+		Usage:  TextureUsageRenderAttachment | TextureUsageCopySrc,
+		Size:   Extent3D{Width: size, Height: size},
+		Format: format,
 	})
 	defer texture.Release()
 
