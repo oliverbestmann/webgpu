@@ -537,3 +537,11 @@ func TestDepthWriteEnabledUndefined(t *testing.T) {
 		pipeline.Release()
 	}
 }
+
+func TestCreateSamplerDefaults(t *testing.T) {
+	device, _ := newTestDevice(t)
+
+	sampler, err := device.TryCreateSampler(&SamplerDescriptor{Label: "only a label"})
+	require.NoError(t, err)
+	sampler.Release()
+}

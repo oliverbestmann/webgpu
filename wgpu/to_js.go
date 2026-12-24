@@ -351,7 +351,7 @@ func (g *SamplerDescriptor) toJS() js.Value {
 	result["lodMinClamp"] = g.LodMinClamp
 	result["lodMaxClamp"] = g.LodMaxClamp
 	result["compare"] = enumToJS(g.Compare)
-	result["maxAnisotropy"] = g.MaxAnisotropy
+	result["maxAnisotropy"] = cmp.Or(g.MaxAnisotropy, 1)
 	return js.ValueOf(result)
 }
 
