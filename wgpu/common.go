@@ -340,9 +340,10 @@ type BindGroupDescriptor struct {
 // BindGroupEntry as described:
 // https://gpuweb.github.io/gpuweb/#dictdef-gpubindgroupentry
 type BindGroupEntry struct {
-	Binding     uint32
-	Buffer      *Buffer
-	Offset      uint64
+	Binding uint32
+	Buffer  *Buffer
+	Offset  uint64
+	// Size defaults to the rest of the buffer from Offset on if it is 0 or WholeSize.
 	Size        uint64
 	Sampler     *Sampler
 	TextureView *TextureView

@@ -3,6 +3,7 @@
 package wgpu
 
 import (
+	"cmp"
 	"syscall/js"
 )
 
@@ -131,7 +132,7 @@ func (g *BindGroupEntry) toJS(idx int) js.Value {
 		resource = bindGroupBufferBindings.get(idx)
 		resource.Set("buffer", pointerToJS(g.Buffer))
 		resource.Set("offset", g.Offset)
-		resource.Set("size", uint64ToJS(g.Size))
+		resource.Set("size", uint64ToJS(cmp.Or(g.Size, WholeSize)))
 	}
 
 	result := bindGroupEntries.get(idx)
