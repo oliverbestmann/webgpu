@@ -32,11 +32,10 @@ func (g *Device) TryCreateBindGroup(descriptor *BindGroupDescriptor) (*BindGroup
 			defer free(entries)
 
 			for i, v := range descriptor.Entries {
-				entry := C.WGPUBindGroupEntry{
-					binding: C.uint32_t(v.Binding),
-					offset:  C.uint64_t(v.Offset),
-					size:    C.uint64_t(cmp.Or(v.Size, WholeSize)),
-				}
+				entry := initBindGroupEntry
+				entry.binding = C.uint32_t(v.Binding)
+				entry.offset = C.uint64_t(v.Offset)
+				setIfSet(&entry.size, v.Size)
 
 				if v.Buffer != nil {
 					entry.buffer = v.Buffer.use().ref
@@ -423,7 +422,7 @@ func (g *Device) TryCreateQuerySet(descriptor *QuerySetDescriptor) (*QuerySet, e
 func (g *Device) TryCreateRenderBundleEncoder(descriptor *RenderBundleEncoderDescriptor) (*RenderBundleEncoder, error) {
 	defer runtime.KeepAlive(g)
 
-	var desc C.WGPURenderBundleEncoderDescriptor
+	desc := initRenderBundleEncoder
 
 	if descriptor != nil {
 		if descriptor.Label != "" {
@@ -448,7 +447,7 @@ func (g *Device) TryCreateRenderBundleEncoder(descriptor *RenderBundleEncoderDes
 		}
 
 		desc.depthStencilFormat = C.WGPUTextureFormat(descriptor.DepthStencilFormat)
-		desc.sampleCount = C.uint32_t(cmp.Or(descriptor.SampleCount, 1))
+		setIfSet(&desc.sampleCount, descriptor.SampleCount)
 		desc.depthReadOnly = cBool(descriptor.DepthReadOnly)
 		desc.stencilReadOnly = cBool(descriptor.StencilReadOnly)
 	}

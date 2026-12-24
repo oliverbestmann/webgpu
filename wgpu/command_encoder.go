@@ -5,7 +5,6 @@ package wgpu
 // #include "gen_wgpu_wrappers.h"
 import "C"
 import (
-	"cmp"
 	"errors"
 	"runtime"
 )
@@ -73,16 +72,14 @@ func (p *CommandEncoder) initRenderPass(pass *RenderPassEncoder, descriptor *Ren
 			defer free(colorAttachments)
 
 			for i, v := range descriptor.ColorAttachments {
-				colorAttachment := C.WGPURenderPassColorAttachment{
-					loadOp:     C.WGPULoadOp(v.LoadOp),
-					storeOp:    C.WGPUStoreOp(v.StoreOp),
-					depthSlice: C.WGPU_DEPTH_SLICE_UNDEFINED,
-					clearValue: C.WGPUColor{
-						r: C.double(v.ClearValue.R),
-						g: C.double(v.ClearValue.G),
-						b: C.double(v.ClearValue.B),
-						a: C.double(v.ClearValue.A),
-					},
+				colorAttachment := initColorAttachment
+				colorAttachment.loadOp = C.WGPULoadOp(v.LoadOp)
+				colorAttachment.storeOp = C.WGPUStoreOp(v.StoreOp)
+				colorAttachment.clearValue = C.WGPUColor{
+					r: C.double(v.ClearValue.R),
+					g: C.double(v.ClearValue.G),
+					b: C.double(v.ClearValue.B),
+					a: C.double(v.ClearValue.A),
 				}
 				if v.View != nil {
 					colorAttachment.view = v.View.use().ref
@@ -186,11 +183,11 @@ func (p *CommandEncoder) TryCopyBufferToBuffer(source *Buffer, sourceOffset uint
 }
 
 func (l TexelCopyBufferLayout) toC() C.WGPUTexelCopyBufferLayout {
-	return C.WGPUTexelCopyBufferLayout{
-		offset:       C.uint64_t(l.Offset),
-		bytesPerRow:  C.uint32_t(cmp.Or(l.BytesPerRow, CopyStrideUndefined)),
-		rowsPerImage: C.uint32_t(cmp.Or(l.RowsPerImage, CopyStrideUndefined)),
-	}
+	layout := initTexelCopyBufferLayout
+	layout.offset = C.uint64_t(l.Offset)
+	setIfSet(&layout.bytesPerRow, l.BytesPerRow)
+	setIfSet(&layout.rowsPerImage, l.RowsPerImage)
+	return layout
 }
 
 func (p *CommandEncoder) TryCopyBufferToTexture(source *TexelCopyBufferInfo, destination *TexelCopyTextureInfo, copySize *Extent3D) error {

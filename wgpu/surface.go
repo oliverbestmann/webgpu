@@ -8,7 +8,6 @@ package wgpu
 */
 import "C"
 import (
-	"cmp"
 	"errors"
 	"runtime"
 	"unsafe"
@@ -74,16 +73,16 @@ func (g *Surface) Configure(device *Device, config *SurfaceConfiguration) {
 			pinner.Pin(nextInChain)
 		}
 
-		cfg = &C.WGPUSurfaceConfiguration{
-			device:      s.device,
-			format:      C.WGPUTextureFormat(config.Format),
-			usage:       C.WGPUTextureUsage(cmp.Or(config.Usage, TextureUsageRenderAttachment)),
-			alphaMode:   C.WGPUCompositeAlphaMode(config.AlphaMode),
-			width:       C.uint32_t(config.Width),
-			height:      C.uint32_t(config.Height),
-			presentMode: C.WGPUPresentMode(config.PresentMode),
-			nextInChain: (*C.WGPUChainedStruct)(unsafe.Pointer(nextInChain)),
-		}
+		value := initSurfaceConfiguration
+		cfg = &value
+		cfg.device = s.device
+		cfg.format = C.WGPUTextureFormat(config.Format)
+		setIfSet(&cfg.usage, config.Usage)
+		cfg.alphaMode = C.WGPUCompositeAlphaMode(config.AlphaMode)
+		cfg.width = C.uint32_t(config.Width)
+		cfg.height = C.uint32_t(config.Height)
+		cfg.presentMode = C.WGPUPresentMode(config.PresentMode)
+		cfg.nextInChain = (*C.WGPUChainedStruct)(unsafe.Pointer(nextInChain))
 
 		if len(config.ViewFormats) > 0 {
 			pinner.Pin(&config.ViewFormats[0])
