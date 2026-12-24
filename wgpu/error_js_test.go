@@ -21,4 +21,9 @@ func TestErrorNamesExportedMethod(t *testing.T) {
 	current, err := surface.TryGetCurrentTexture()
 	require.ErrorContains(t, err, "wgpu.(*Surface).TryGetCurrentTexture: ")
 	require.Nil(t, current.Texture)
+
+	encoder := &CommandEncoder{jsValue: texture.jsValue}
+	pass, err := encoder.TryBeginRenderPass(&RenderPassDescriptor{})
+	require.ErrorContains(t, err, "wgpu.(*CommandEncoder).TryBeginRenderPass: ")
+	require.Nil(t, pass)
 }
