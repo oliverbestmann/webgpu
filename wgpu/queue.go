@@ -128,14 +128,10 @@ func (p *Queue) TryWriteTexture(destination *TexelCopyTextureInfo, data []byte, 
 		}
 	}
 
-	var layout C.WGPUTexelCopyBufferLayout
-	if dataLayout != nil {
-		layout = C.WGPUTexelCopyBufferLayout{
-			offset:       C.uint64_t(dataLayout.Offset),
-			bytesPerRow:  C.uint32_t(dataLayout.BytesPerRow),
-			rowsPerImage: C.uint32_t(dataLayout.RowsPerImage),
-		}
+	if dataLayout == nil {
+		dataLayout = &TexelCopyBufferLayout{}
 	}
+	layout := dataLayout.toC()
 
 	var writeExtent C.WGPUExtent3D
 	if writeSize != nil {

@@ -5,6 +5,7 @@ package wgpu
 // #include "gen_wgpu_wrappers.h"
 import "C"
 import (
+	"cmp"
 	"errors"
 	"runtime"
 )
@@ -177,6 +178,14 @@ func (p *CommandEncoder) TryCopyBufferToBuffer(source *Buffer, sourceOffset uint
 	return errh.ToError()
 }
 
+func (l TexelCopyBufferLayout) toC() C.WGPUTexelCopyBufferLayout {
+	return C.WGPUTexelCopyBufferLayout{
+		offset:       C.uint64_t(l.Offset),
+		bytesPerRow:  C.uint32_t(cmp.Or(l.BytesPerRow, CopyStrideUndefined)),
+		rowsPerImage: C.uint32_t(cmp.Or(l.RowsPerImage, CopyStrideUndefined)),
+	}
+}
+
 func (p *CommandEncoder) TryCopyBufferToTexture(source *TexelCopyBufferInfo, destination *TexelCopyTextureInfo, copySize *Extent3D) error {
 	defer runtime.KeepAlive(p)
 	defer runtime.KeepAlive(source)
@@ -187,11 +196,7 @@ func (p *CommandEncoder) TryCopyBufferToTexture(source *TexelCopyBufferInfo, des
 		if source.Buffer != nil {
 			src.buffer = source.Buffer.use().ref
 		}
-		src.layout = C.WGPUTexelCopyBufferLayout{
-			offset:       C.uint64_t(source.Layout.Offset),
-			bytesPerRow:  C.uint32_t(source.Layout.BytesPerRow),
-			rowsPerImage: C.uint32_t(source.Layout.RowsPerImage),
-		}
+		src.layout = source.Layout.toC()
 	}
 
 	var dst C.WGPUTexelCopyTextureInfo
@@ -260,11 +265,7 @@ func (p *CommandEncoder) TryCopyTextureToBuffer(source *TexelCopyTextureInfo, de
 		if destination.Buffer != nil {
 			dst.buffer = destination.Buffer.use().ref
 		}
-		dst.layout = C.WGPUTexelCopyBufferLayout{
-			offset:       C.uint64_t(destination.Layout.Offset),
-			bytesPerRow:  C.uint32_t(destination.Layout.BytesPerRow),
-			rowsPerImage: C.uint32_t(destination.Layout.RowsPerImage),
-		}
+		dst.layout = destination.Layout.toC()
 	}
 
 	var cpySize C.WGPUExtent3D

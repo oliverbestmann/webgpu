@@ -100,8 +100,12 @@ type TexelCopyTextureInfo struct {
 }
 
 type TexelCopyBufferLayout struct {
-	Offset       uint64
-	BytesPerRow  uint32
+	Offset uint64
+	// BytesPerRow is not set if it is 0 or CopyStrideUndefined.
+	// It is required to copy more than one row.
+	BytesPerRow uint32
+	// RowsPerImage is not set if it is 0 or CopyStrideUndefined.
+	// It is required to copy more than one layer.
 	RowsPerImage uint32
 }
 

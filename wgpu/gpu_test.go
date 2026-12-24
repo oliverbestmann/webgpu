@@ -441,3 +441,40 @@ func TestCreateWithoutTryPanicsWithContext(t *testing.T) {
 
 	device.CreateBuffer(&BufferDescriptor{Size: 16, Usage: BufferUsageMapRead | BufferUsageStorage})
 }
+
+func TestTextureCopyDefaultStrides(t *testing.T) {
+	device, queue := newTestDevice(t)
+
+	texture := device.CreateTexture(&TextureDescriptor{
+		Usage:         TextureUsageCopySrc | TextureUsageCopyDst,
+		Dimension:     TextureDimension2D,
+		Size:          Extent3D{Width: 4, Height: 1, DepthOrArrayLayers: 1},
+		Format:        TextureFormatRGBA8Unorm,
+		MipLevelCount: 1,
+		SampleCount:   1,
+	})
+	defer texture.Release()
+
+	buffer := device.CreateBuffer(&BufferDescriptor{
+		Size:  16,
+		Usage: BufferUsageCopySrc | BufferUsageCopyDst,
+	})
+	defer buffer.Release()
+
+	copyInfo := &TexelCopyTextureInfo{Texture: texture}
+	size := &Extent3D{Width: 4, Height: 1, DepthOrArrayLayers: 1}
+	pixels := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
+
+	require.NoError(t, queue.TryWriteTexture(copyInfo, pixels, nil, size))
+	require.NoError(t, queue.TryWriteTexture(copyInfo, pixels, &TexelCopyBufferLayout{}, size))
+
+	encoder := device.CreateCommandEncoder(nil)
+	defer encoder.Release()
+	require.NoError(t, encoder.TryCopyTextureToBuffer(copyInfo, &TexelCopyBufferInfo{Buffer: buffer}, size))
+	require.NoError(t, encoder.TryCopyBufferToTexture(&TexelCopyBufferInfo{Buffer: buffer}, copyInfo, size))
+	commands := encoder.Finish(nil)
+	defer commands.Release()
+	queue.Submit(commands)
+
+	require.Equal(t, pixels, readBuffer(t, device, queue, buffer))
+}

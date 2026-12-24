@@ -113,3 +113,21 @@ func TestLabelCacheIsBounded(t *testing.T) {
 		t.Fatalf("cache has %d entries, want %d", len(labelStrings), maxLabelStrings)
 	}
 }
+
+func TestTexelCopyDefaultStrides(t *testing.T) {
+	buffer := &Buffer{jsValue: js.ValueOf("buffer")}
+
+	for _, layout := range []TexelCopyBufferLayout{
+		{Offset: 4},
+		{Offset: 4, BytesPerRow: CopyStrideUndefined, RowsPerImage: CopyStrideUndefined},
+	} {
+		if got, want := jsonOf(layout.toJS()), `{"offset":4}`; got != want {
+			t.Fatalf("got  %s\nwant %s", got, want)
+		}
+
+		info := TexelCopyBufferInfo{Buffer: buffer, Layout: layout}
+		if got, want := jsonOf(info.toJS()), `{"buffer":"buffer","offset":4}`; got != want {
+			t.Fatalf("got  %s\nwant %s", got, want)
+		}
+	}
+}
