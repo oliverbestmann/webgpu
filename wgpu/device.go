@@ -278,12 +278,10 @@ func (g *Device) TryCreateComputePipeline(descriptor *ComputePipelineDescriptor)
 			desc.layout = descriptor.Layout.use().ref
 		}
 
-		var compute C.WGPUComputeState
+		compute := initComputeState
 		if descriptor.Compute.Module != nil {
 			compute.module = descriptor.Compute.Module.use().ref
 		}
-		// without data this length means that the entry point is not set
-		compute.entryPoint.length = C.WGPU_STRLEN
 		if descriptor.Compute.EntryPoint != "" {
 			entryPoint := C.CString(descriptor.Compute.EntryPoint)
 			defer free(entryPoint)
@@ -564,14 +562,12 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 		{
 			vertex := descriptor.Vertex
 
-			var vert C.WGPUVertexState
+			vert := initVertexState
 
 			if vertex.Module != nil {
 				vert.module = vertex.Module.use().ref
 			}
 
-			// without data this length means that the entry point is not set
-			vert.entryPoint.length = C.WGPU_STRLEN
 			if vertex.EntryPoint != "" {
 				entryPoint := C.CString(vertex.EntryPoint)
 				defer free(entryPoint)
@@ -657,11 +653,10 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 			desc.depthStencil = ds
 		}
 
-		desc.multisample = C.WGPUMultisampleState{
-			count:                  C.uint32_t(cmp.Or(descriptor.Multisample.Count, 1)),
-			mask:                   C.uint32_t(descriptor.Multisample.Mask),
-			alphaToCoverageEnabled: cBool(descriptor.Multisample.AlphaToCoverageEnabled),
-		}
+		desc.multisample = initMultisampleState
+		setIfSet(&desc.multisample.count, descriptor.Multisample.Count)
+		desc.multisample.mask = C.uint32_t(descriptor.Multisample.Mask)
+		desc.multisample.alphaToCoverageEnabled = cBool(descriptor.Multisample.AlphaToCoverageEnabled)
 
 		if descriptor.Fragment != nil {
 			fragment := descriptor.Fragment
@@ -669,9 +664,7 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 			frag := callocOne[C.WGPUFragmentState]()
 			defer free(frag)
 
-			frag.nextInChain = nil
-			// without data this length means that the entry point is not set
-			frag.entryPoint.length = C.WGPU_STRLEN
+			*frag = initFragmentState
 			if fragment.EntryPoint != "" {
 				entryPoint := C.CString(fragment.EntryPoint)
 				defer free(entryPoint)

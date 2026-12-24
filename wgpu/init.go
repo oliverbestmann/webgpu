@@ -9,8 +9,12 @@ import "C"
 // Always assign the fields where 0 is a valid value, like the masks and lodMaxClamp,
 // because some of them have another default here.
 var (
-	initLimits       = C.WGPU_LIMITS_INIT
-	initNativeLimits = C.WGPU_NATIVE_LIMITS_INIT
+	initComputeState     = C.WGPU_COMPUTE_STATE_INIT
+	initFragmentState    = C.WGPU_FRAGMENT_STATE_INIT
+	initLimits           = C.WGPU_LIMITS_INIT
+	initMultisampleState = C.WGPU_MULTISAMPLE_STATE_INIT
+	initNativeLimits     = C.WGPU_NATIVE_LIMITS_INIT
+	initVertexState      = C.WGPU_VERTEX_STATE_INIT
 )
 
 // setIfSet keeps the default in field if value is 0.
