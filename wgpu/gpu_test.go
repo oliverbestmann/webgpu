@@ -375,6 +375,28 @@ func TestInvalidDescriptorReturnsError(t *testing.T) {
 	buffer.Release()
 }
 
+// The constructors for short-lived objects do their work in an init method. Errors must
+// still name the method that the user called.
+func TestErrorNamesExportedMethod(t *testing.T) {
+	device, _ := newTestDevice(t)
+
+	// a pass that is still open makes the encoder invalid
+	encoderWithOpenPass := func() *CommandEncoder {
+		encoder := device.CreateCommandEncoder(nil)
+		t.Cleanup(encoder.BeginComputePass(nil).Release)
+		return encoder
+	}
+
+	_, err := encoderWithOpenPass().TryFinish(nil)
+	require.ErrorContains(t, err, "wgpu.(*CommandEncoder).TryFinish: ")
+
+	defer func() {
+		err, _ := recover().(error)
+		require.ErrorContains(t, err, "wgpu.(*CommandEncoder).Finish: ")
+	}()
+	encoderWithOpenPass().Finish(nil)
+}
+
 func TestCreateWithoutTryPanicsWithContext(t *testing.T) {
 	device, _ := newTestDevice(t)
 

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
-	"strings"
 )
 
 func handleJsException(err *error) {
@@ -15,17 +14,9 @@ func handleJsException(err *error) {
 
 	// get the callers.
 	//  skip: this method, panic, js.Value.Call
-	var callers [1]uintptr
+	var callers [3]uintptr
 	runtime.Callers(4, callers[:])
-
-	frames := runtime.CallersFrames(callers[:])
-	frame, _ := frames.Next()
-	context := frame.Func.Name()
-
-	// strip github.com/.../ from method name
-	if idx := strings.LastIndexByte(context, '/'); idx >= 0 {
-		context = context[idx+1:]
-	}
+	context := exportedCaller(callers[:])
 
 	switch r := r.(type) {
 	case error:
