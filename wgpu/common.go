@@ -322,6 +322,7 @@ type SamplerDescriptor struct {
 	LodMinClamp   float32
 	LodMaxClamp   float32
 	Compare       CompareFunction
+	// MaxAnisotropy defaults to 1 if it is 0.
 	MaxAnisotropy uint16
 }
 
