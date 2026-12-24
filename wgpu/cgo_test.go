@@ -199,6 +199,7 @@ func TestRequestDeviceWithAdapterLimits(t *testing.T) {
 	defer device.Release()
 
 	require.NotZero(t, device.GetLimits().MaxNonSamplerBindings)
+	require.Equal(t, limits.MaxColorAttachmentBytesPerSample, device.GetLimits().MaxColorAttachmentBytesPerSample)
 }
 
 func TestOnSubmittedWorkDone(t *testing.T) {
