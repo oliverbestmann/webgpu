@@ -104,7 +104,8 @@ func (g StencilFaceState) toJS() js.Value {
 // DepthStencilState as described:
 // https://gpuweb.github.io/gpuweb/#dictdef-gpudepthstencilstate
 type DepthStencilState struct {
-	Format              TextureFormat
+	Format TextureFormat
+	// DepthWriteEnabled treats OptionalBoolUndefined as false.
 	DepthWriteEnabled   OptionalBool
 	DepthCompare        CompareFunction
 	StencilFront        StencilFaceState
@@ -119,11 +120,7 @@ type DepthStencilState struct {
 func (g DepthStencilState) toJS() js.Value {
 	result := make(map[string]any)
 	result["format"] = enumToJS(g.Format)
-	if g.DepthWriteEnabled == OptionalBoolTrue {
-		result["depthWriteEnabled"] = true
-	} else if g.DepthWriteEnabled == OptionalBoolFalse {
-		result["depthWriteEnabled"] = false
-	}
+	result["depthWriteEnabled"] = g.DepthWriteEnabled == OptionalBoolTrue
 	result["depthCompare"] = enumToJS(g.DepthCompare)
 	result["stencilFront"] = g.StencilFront.toJS()
 	result["stencilBack"] = g.StencilBack.toJS()

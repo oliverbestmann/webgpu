@@ -496,7 +496,8 @@ type StencilFaceState struct {
 }
 
 type DepthStencilState struct {
-	Format              TextureFormat
+	Format TextureFormat
+	// DepthWriteEnabled treats OptionalBoolUndefined as false.
 	DepthWriteEnabled   OptionalBool
 	DepthCompare        CompareFunction
 	StencilFront        StencilFaceState
@@ -604,7 +605,9 @@ func (g *Device) TryCreateRenderPipeline(descriptor *RenderPipelineDescriptor) (
 
 			ds.nextInChain = nil
 			ds.format = C.WGPUTextureFormat(depthStencil.Format)
-			ds.depthWriteEnabled = C.WGPUOptionalBool(depthStencil.DepthWriteEnabled)
+			if depthStencil.DepthWriteEnabled == OptionalBoolTrue {
+				ds.depthWriteEnabled = C.WGPUOptionalBool_True
+			}
 			ds.depthCompare = C.WGPUCompareFunction(depthStencil.DepthCompare)
 			ds.stencilFront = C.WGPUStencilFaceState{
 				compare:     C.WGPUCompareFunction(depthStencil.StencilFront.Compare),
