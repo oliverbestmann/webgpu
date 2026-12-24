@@ -25,6 +25,23 @@ func TestSubmitDoesNotAllocate(t *testing.T) {
 	}))
 }
 
+func TestCreateViewDoesNotAllocate(t *testing.T) {
+	device, _ := newTestDevice(t)
+	texture, _ := newTestTarget(t, device)
+
+	require.Zero(t, testing.AllocsPerRun(200, func() {
+		texture.CreateView(nil).Release()
+	}))
+
+	require.Zero(t, testing.AllocsPerRun(200, func() {
+		view, err := texture.TryCreateView(nil)
+		if err != nil {
+			panic(err)
+		}
+		view.Release()
+	}))
+}
+
 // submitPasses runs a full frame without storing the command objects anywhere.
 //
 //go:noinline

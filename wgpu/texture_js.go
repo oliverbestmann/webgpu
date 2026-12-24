@@ -69,13 +69,9 @@ func (g *Texture) GetSampleCount() uint32 {
 	return uint32(g.jsValue.Get("sampleCount").Int())
 }
 
-// TryCreateView as described:
-// https://gpuweb.github.io/gpuweb/#dom-gputexture-createview
-func (g *Texture) TryCreateView(descriptor *TextureViewDescriptor) (_ *TextureView, err error) {
+func (g *Texture) initView(view *TextureView, descriptor *TextureViewDescriptor) (err error) {
 	defer handleJsException(&err)
 
-	jsView := g.jsValue.Call("createView", pointerToJS(descriptor))
-	return &TextureView{
-		jsValue: jsView,
-	}, nil
+	view.jsValue = g.jsValue.Call("createView", pointerToJS(descriptor))
+	return nil
 }

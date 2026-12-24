@@ -95,57 +95,57 @@ func (g *Surface) Configure(device *Device, config *SurfaceConfiguration) {
 	C.wgpuSurfaceConfigure(s.ref, cfg)
 }
 
-// The caller owns the returned texture and must call [Texture.Release] on it
-// after [Surface.Present] and before acquiring the next texture, or when abandoning
-// the frame. Releasing it before Present, or after the next acquire, discards the
-// current frame.
+// wgpu may run callbacks during the call, which can move the stack. So the result can't
+// be on the stack, and gets reused instead.
+var surfaceTextures = makeTypedPool[C.WGPUSurfaceTexture]()
+
+// initCurrentTexture initializes current.Texture, or sets it to nil if there is no texture.
 //
-// Unlike other objects, the texture is not released by the garbage collector, as
-// that could happen at any time. A [TextureView] does not keep its texture reachable,
-// so code that keeps only the view would lose the frame if the texture got collected
-// before Present.
-//
-// You need to check the status of the returned texture, or use SurfaceTexture.Get.
-func (g *Surface) TryGetCurrentTexture() (SurfaceTexture, error) {
+//go:noinline
+func (g *Surface) initCurrentTexture(current *SurfaceTexture) error {
 	defer runtime.KeepAlive(g)
 
 	s := g.use()
 	if s.device == nil {
-		return SurfaceTexture{}, errors.New("surface not configured")
+		return errors.New("surface not configured")
 	}
 
 	errh := acquireErrorCallback()
 	defer errh.Done()
 
-	var surfaceTexture C.WGPUSurfaceTexture
+	surfaceTexture := surfaceTextures.GetZeroed()
+	defer surfaceTextures.Put(surfaceTexture)
+
 	C.go_wgpuSurfaceGetCurrentTexture(
 		s.device,
 		errh.ToPointer(),
 		s.ref,
-		&surfaceTexture,
+		surfaceTexture,
 	)
 	if err := errh.ToError(); err != nil {
 		if surfaceTexture.texture != nil {
 			C.wgpuTextureRelease(surfaceTexture.texture)
 		}
 
-		return SurfaceTexture{}, err
+		return err
 	}
 
-	status := SurfaceGetCurrentTextureStatus(surfaceTexture.status)
+	current.Status = SurfaceGetCurrentTextureStatus(surfaceTexture.status)
 
-	var texture *Texture
-	if surfaceTexture.texture != nil {
-		C.wgpuDeviceAddRef(s.device)
-		texture = newTexture(surfaceTexture.texture, s.device)
-
-		// See the doc comment. wgpu-native keeps one presented flag per surface and
-		// resets it on acquire, so the release timing decides whether the frame is
-		// discarded.
-		texture.state.keepOnGC = true
+	if surfaceTexture.texture == nil {
+		current.Texture = nil
+		return nil
 	}
 
-	return SurfaceTexture{Texture: texture, Status: status}, nil
+	C.wgpuDeviceAddRef(s.device)
+	current.Texture.init(surfaceTexture.texture, s.device)
+
+	// See the doc comment of TryGetCurrentTexture. wgpu-native keeps one presented flag
+	// per surface and resets it on acquire, so the release timing decides whether the
+	// frame is discarded.
+	current.Texture.state.keepOnGC = true
+
+	return nil
 }
 
 func (g *Surface) Present() {
