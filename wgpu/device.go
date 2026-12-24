@@ -384,6 +384,22 @@ func (g *Device) TryCreateQuerySet(descriptor *QuerySetDescriptor) (*QuerySet, e
 
 		desc._type = C.WGPUQueryType(descriptor.Type)
 		desc.count = C.uint32_t(descriptor.Count)
+
+		if descriptor.Type == QueryType(NativeQueryTypePipelineStatistics) {
+			names, namesSlice := callocSlice[C.WGPUPipelineStatisticName](len(descriptor.PipelineStatistics))
+			defer free(names)
+			for idx, name := range descriptor.PipelineStatistics {
+				namesSlice[idx] = C.WGPUPipelineStatisticName(name)
+			}
+
+			extras := callocOne[C.WGPUQuerySetDescriptorExtras]()
+			defer free(extras)
+			extras.chain.sType = C.WGPUSType_QuerySetDescriptorExtras
+			extras.pipelineStatistics = names
+			extras.pipelineStatisticCount = C.size_t(len(namesSlice))
+
+			desc.nextInChain = (*C.WGPUChainedStruct)(unsafe.Pointer(extras))
+		}
 	}
 
 	errh := acquireErrorCallback()
