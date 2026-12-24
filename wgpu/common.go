@@ -316,16 +316,17 @@ type AdapterInfo struct {
 }
 
 type SamplerDescriptor struct {
-	Label         string
-	AddressModeU  AddressMode
-	AddressModeV  AddressMode
-	AddressModeW  AddressMode
-	MagFilter     FilterMode
-	MinFilter     FilterMode
-	MipmapFilter  MipmapFilterMode
-	LodMinClamp   float32
-	LodMaxClamp   float32
-	Compare       CompareFunction
+	Label        string
+	AddressModeU AddressMode
+	AddressModeV AddressMode
+	AddressModeW AddressMode
+	MagFilter    FilterMode
+	MinFilter    FilterMode
+	MipmapFilter MipmapFilterMode
+	LodMinClamp  float32
+	// LodMaxClamp has no default: 0 allows only the first mip level. WebGPU's own default is 32.
+	LodMaxClamp float32
+	Compare     CompareFunction
 	// MaxAnisotropy defaults to 1 if it is 0.
 	MaxAnisotropy uint16
 }

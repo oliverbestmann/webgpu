@@ -110,10 +110,11 @@ func (g StencilFaceState) toJS() js.Value {
 type DepthStencilState struct {
 	Format TextureFormat
 	// DepthWriteEnabled treats OptionalBoolUndefined as false.
-	DepthWriteEnabled   OptionalBool
-	DepthCompare        CompareFunction
-	StencilFront        StencilFaceState
-	StencilBack         StencilFaceState
+	DepthWriteEnabled OptionalBool
+	DepthCompare      CompareFunction
+	StencilFront      StencilFaceState
+	StencilBack       StencilFaceState
+	// StencilReadMask and StencilWriteMask have no default. Use 0xffffffff for all bits.
 	StencilReadMask     uint32
 	StencilWriteMask    uint32
 	DepthBias           int32
@@ -140,7 +141,8 @@ func (g DepthStencilState) toJS() js.Value {
 // https://gpuweb.github.io/gpuweb/#dictdef-gpumultisamplestate
 type MultisampleState struct {
 	// Count defaults to 1 if it is 0.
-	Count                  uint32
+	Count uint32
+	// Mask has no default: 0 draws nothing. Use 0xffffffff to draw all samples.
 	Mask                   uint32
 	AlphaToCoverageEnabled bool
 }
@@ -186,8 +188,9 @@ func (g BlendState) toJS() js.Value {
 // ColorTargetState as described:
 // https://gpuweb.github.io/gpuweb/#dictdef-gpucolortargetstate
 type ColorTargetState struct {
-	Format    TextureFormat
-	Blend     *BlendState
+	Format TextureFormat
+	Blend  *BlendState
+	// WriteMask has no default: 0 writes nothing. Use ColorWriteMaskAll to write all channels.
 	WriteMask ColorWriteMask
 }
 
