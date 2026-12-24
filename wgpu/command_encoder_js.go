@@ -51,7 +51,7 @@ func (g *CommandEncoder) initCommandBuffer(commands *CommandBuffer, descriptor *
 
 func (g *CommandEncoder) TryClearBuffer(buffer *Buffer, offset uint64, size uint64) (err error) {
 	defer handleJsException(&err)
-	g.jsValue.Call("clearBuffer", buffer.toJS(), offset, size)
+	g.jsValue.Call("clearBuffer", buffer.toJS(), offset, uint64ToJS(size))
 	return nil
 }
 

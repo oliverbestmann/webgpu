@@ -180,3 +180,36 @@ func TestLimitsOmitUnset(t *testing.T) {
 		t.Fatalf("got %s, want %s", got, want)
 	}
 }
+
+func TestWholeSizeIsUndefined(t *testing.T) {
+	// an object that keeps the arguments of the last call
+	var args []js.Value
+	record := js.FuncOf(func(_ js.Value, a []js.Value) any {
+		args = a
+		return js.Global().Get("ArrayBuffer").New(0)
+	})
+	defer record.Release()
+	object := js.ValueOf(map[string]any{"clearBuffer": record, "getMappedRange": record, "mapAsync": record})
+
+	buffer := &Buffer{jsValue: object}
+	encoder := &CommandEncoder{jsValue: object}
+
+	check := func(name string, size js.Value, want js.Value) {
+		if !size.Equal(want) {
+			t.Fatalf("%s: got a size of %s, want %s", name, size, want)
+		}
+	}
+
+	encoder.ClearBuffer(buffer, 0, WholeSize)
+	check("clearBuffer", args[2], js.Undefined())
+	encoder.ClearBuffer(buffer, 0, 8)
+	check("clearBuffer", args[2], js.ValueOf(8))
+
+	buffer.GetMappedRange(0, WholeMapSize)
+	check("getMappedRange", args[1], js.Undefined())
+	buffer.GetMappedRange(0, 0)
+	check("getMappedRange", args[1], js.ValueOf(0))
+
+	buffer.MapAsync(MapModeRead, 0, uint64(WholeMapSize), func(MapAsyncStatus) {})
+	check("mapAsync", args[2], js.Undefined())
+}
