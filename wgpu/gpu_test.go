@@ -23,13 +23,27 @@ func newTestDevice(t testing.TB) (*Device, *Queue) {
 func newTestDeviceOf(t testing.TB, instance *Instance) (*Device, *Queue) {
 	t.Helper()
 
+	return newTestDeviceWith(t, instance, nil)
+}
+
+func newTestDeviceWith(t testing.TB, instance *Instance, descriptor *DeviceDescriptor) (*Device, *Queue) {
+	t.Helper()
+
 	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{
 		ForceFallbackAdapter: true,
 	})
 	require.NoError(t, err)
 	t.Cleanup(adapter.Release)
 
-	device, err := adapter.RequestDevice(nil)
+	if descriptor != nil {
+		for _, feature := range descriptor.RequiredFeatures {
+			if !adapter.HasFeature(feature) {
+				t.Skipf("adapter does not support %s", feature)
+			}
+		}
+	}
+
+	device, err := adapter.RequestDevice(descriptor)
 	require.NoError(t, err)
 	t.Cleanup(device.Release)
 
@@ -595,4 +609,55 @@ func TestCreateShaderModuleSPIRV(t *testing.T) {
 	})
 	require.NoError(t, err)
 	pipeline.Release()
+}
+
+func TestPipelineStatisticsQuery(t *testing.T) {
+	instance := CreateInstance(nil)
+	t.Cleanup(instance.Release)
+
+	device, queue := newTestDeviceWith(t, instance, &DeviceDescriptor{
+		RequiredFeatures: []FeatureName{NativeFeaturePipelineStatisticsQuery},
+	})
+
+	querySet, err := device.TryCreateQuerySet(&QuerySetDescriptor{
+		Type:               QueryType(NativeQueryTypePipelineStatistics),
+		Count:              1,
+		PipelineStatistics: []PipelineStatisticName{PipelineStatisticNameComputeShaderInvocations},
+	})
+	require.NoError(t, err)
+	defer querySet.Release()
+
+	shader := device.CreateShaderModule(&ShaderModuleDescriptor{
+		WGSLSource: &ShaderSourceWGSL{Code: `@compute @workgroup_size(4) fn main() {}`},
+	})
+	defer shader.Release()
+
+	pipeline := device.CreateComputePipeline(&ComputePipelineDescriptor{
+		Compute: ProgrammableStageDescriptor{Module: shader},
+	})
+	defer pipeline.Release()
+
+	result := device.CreateBuffer(&BufferDescriptor{
+		Size:  8,
+		Usage: BufferUsageQueryResolve | BufferUsageCopySrc,
+	})
+	defer result.Release()
+
+	encoder := device.CreateCommandEncoder(nil)
+	defer encoder.Release()
+
+	pass := encoder.BeginComputePass(nil)
+	pass.SetPipeline(pipeline)
+	pass.BeginPipelineStatisticsQuery(querySet, 0)
+	pass.DispatchWorkgroups(3, 1, 1)
+	pass.EndPipelineStatisticsQuery()
+	pass.End()
+	pass.Release()
+
+	encoder.ResolveQuerySet(querySet, 0, 1, result, 0)
+	commands := encoder.Finish(nil)
+	defer commands.Release()
+	queue.Submit(commands)
+
+	require.Equal(t, []uint64{12}, FromBytes[uint64](readBuffer(t, device, queue, result)))
 }
