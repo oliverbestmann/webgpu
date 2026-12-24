@@ -999,42 +999,7 @@ func (g *Device) GetLimits() Limits {
 
 	C.wgpuDeviceGetLimits(g.use().ref, &limits)
 
-	return Limits{
-		MaxTextureDimension1D:                     uint32(limits.maxTextureDimension1D),
-		MaxTextureDimension2D:                     uint32(limits.maxTextureDimension2D),
-		MaxTextureDimension3D:                     uint32(limits.maxTextureDimension3D),
-		MaxTextureArrayLayers:                     uint32(limits.maxTextureArrayLayers),
-		MaxBindGroups:                             uint32(limits.maxBindGroups),
-		MaxBindingsPerBindGroup:                   uint32(limits.maxBindingsPerBindGroup),
-		MaxDynamicUniformBuffersPerPipelineLayout: uint32(limits.maxDynamicUniformBuffersPerPipelineLayout),
-		MaxDynamicStorageBuffersPerPipelineLayout: uint32(limits.maxDynamicStorageBuffersPerPipelineLayout),
-		MaxSampledTexturesPerShaderStage:          uint32(limits.maxSampledTexturesPerShaderStage),
-		MaxSamplersPerShaderStage:                 uint32(limits.maxSamplersPerShaderStage),
-		MaxStorageBuffersPerShaderStage:           uint32(limits.maxStorageBuffersPerShaderStage),
-		MaxStorageTexturesPerShaderStage:          uint32(limits.maxStorageTexturesPerShaderStage),
-		MaxUniformBuffersPerShaderStage:           uint32(limits.maxUniformBuffersPerShaderStage),
-		MaxUniformBufferBindingSize:               uint64(limits.maxUniformBufferBindingSize),
-		MaxStorageBufferBindingSize:               uint64(limits.maxStorageBufferBindingSize),
-		MinUniformBufferOffsetAlignment:           uint32(limits.minUniformBufferOffsetAlignment),
-		MinStorageBufferOffsetAlignment:           uint32(limits.minStorageBufferOffsetAlignment),
-		MaxVertexBuffers:                          uint32(limits.maxVertexBuffers),
-		MaxBufferSize:                             uint64(limits.maxBufferSize),
-		MaxVertexAttributes:                       uint32(limits.maxVertexAttributes),
-		MaxVertexBufferArrayStride:                uint32(limits.maxVertexBufferArrayStride),
-		MaxInterStageShaderVariables:              uint32(limits.maxInterStageShaderVariables),
-		MaxColorAttachments:                       uint32(limits.maxColorAttachments),
-		MaxComputeWorkgroupStorageSize:            uint32(limits.maxComputeWorkgroupStorageSize),
-		MaxComputeInvocationsPerWorkgroup:         uint32(limits.maxComputeInvocationsPerWorkgroup),
-		MaxComputeWorkgroupSizeX:                  uint32(limits.maxComputeWorkgroupSizeX),
-		MaxComputeWorkgroupSizeY:                  uint32(limits.maxComputeWorkgroupSizeY),
-		MaxComputeWorkgroupSizeZ:                  uint32(limits.maxComputeWorkgroupSizeZ),
-		MaxComputeWorkgroupsPerDimension:          uint32(limits.maxComputeWorkgroupsPerDimension),
-		MaxImmediateSize:                          uint32(limits.maxImmediateSize),
-
-		MaxNonSamplerBindings:                        uint32(nativeLimits.maxNonSamplerBindings),
-		MaxBindingArrayElementsPerShaderStage:        uint32(nativeLimits.maxBindingArrayElementsPerShaderStage),
-		MaxBindingArraySamplerElementsPerShaderStage: uint32(nativeLimits.maxBindingArraySamplerElementsPerShaderStage),
-	}
+	return newLimits(&limits, nativeLimits)
 }
 
 func (g *Device) GetQueue() *Queue {

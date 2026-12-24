@@ -63,6 +63,10 @@ func (g *Adapter) GetLimits() Limits {
 
 	C.wgpuAdapterGetLimits(g.use().ref, &limits)
 
+	return newLimits(&limits, nativeLimits)
+}
+
+func newLimits(limits *C.WGPULimits, nativeLimits *C.WGPUNativeLimits) Limits {
 	return Limits{
 		MaxTextureDimension1D:                     uint32(limits.maxTextureDimension1D),
 		MaxTextureDimension2D:                     uint32(limits.maxTextureDimension2D),
