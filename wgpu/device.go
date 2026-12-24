@@ -5,6 +5,7 @@ package wgpu
 // #include "gen_wgpu_wrappers.h"
 import "C"
 import (
+	"cmp"
 	"runtime"
 	"unsafe"
 )
@@ -34,7 +35,7 @@ func (g *Device) TryCreateBindGroup(descriptor *BindGroupDescriptor) (*BindGroup
 				entry := C.WGPUBindGroupEntry{
 					binding: C.uint32_t(v.Binding),
 					offset:  C.uint64_t(v.Offset),
-					size:    C.uint64_t(v.Size),
+					size:    C.uint64_t(cmp.Or(v.Size, WholeSize)),
 				}
 
 				if v.Buffer != nil {

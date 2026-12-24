@@ -58,11 +58,12 @@ func TestBindGroupDescriptorReuse(t *testing.T) {
 		Entries: []BindGroupEntry{
 			{Binding: 0, Buffer: buffer, Offset: 16, Size: LimitU64Undefined},
 			{Binding: 1, Sampler: sampler},
+			{Binding: 2, Buffer: buffer},
 		},
 	}
 
 	got := jsonOf(first.toJS())
-	want := `{"layout":"layout","entries":[{"binding":0,"resource":{"buffer":"buffer","offset":16}},{"binding":1,"resource":"sampler"}]}`
+	want := `{"layout":"layout","entries":[{"binding":0,"resource":{"buffer":"buffer","offset":16}},{"binding":1,"resource":"sampler"},{"binding":2,"resource":{"buffer":"buffer","offset":0}}]}`
 	if got != want {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}
