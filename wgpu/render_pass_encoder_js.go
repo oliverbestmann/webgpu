@@ -2,7 +2,10 @@
 
 package wgpu
 
-import "syscall/js"
+import (
+	"cmp"
+	"syscall/js"
+)
 
 // dynamic offsets are copied into this array instead of being converted to []any.
 // One array is enough: wasm is single threaded and setBindGroup copies the offsets.
@@ -64,14 +67,18 @@ func (g *RenderPassEncoder) SetStencilReference(ref uint32) {
 
 // SetVertexBuffer as described:
 // https://gpuweb.github.io/gpuweb/#dom-gpurendercommandsmixin-setvertexbuffer
+//
+// The size defaults to the rest of the buffer if it is 0 or WholeSize.
 func (g *RenderPassEncoder) SetVertexBuffer(slot uint32, vertexBuffer *Buffer, offset, size uint64) {
-	jsRenderPassEncoderSetVertexBuffer.Invoke(g.jsValue, slot, pointerToJS(vertexBuffer), offset, uint64ToJS(size))
+	jsRenderPassEncoderSetVertexBuffer.Invoke(g.jsValue, slot, pointerToJS(vertexBuffer), offset, uint64ToJS(cmp.Or(size, WholeSize)))
 }
 
 // SetIndexBuffer as described:
 // https://gpuweb.github.io/gpuweb/#dom-gpurendercommandsmixin-setindexbuffer
+//
+// The size defaults to the rest of the buffer if it is 0 or WholeSize.
 func (g *RenderPassEncoder) SetIndexBuffer(indexBuffer *Buffer, format IndexFormat, offset, size uint64) {
-	jsRenderPassEncoderSetIndexBuffer.Invoke(g.jsValue, pointerToJS(indexBuffer), enumToJS(format), offset, uint64ToJS(size))
+	jsRenderPassEncoderSetIndexBuffer.Invoke(g.jsValue, pointerToJS(indexBuffer), enumToJS(format), offset, uint64ToJS(cmp.Or(size, WholeSize)))
 }
 
 // SetBindGroup as described:

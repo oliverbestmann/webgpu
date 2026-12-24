@@ -7,6 +7,7 @@ package wgpu
 */
 import "C"
 import (
+	"cmp"
 	"runtime"
 	"unsafe"
 )
@@ -165,13 +166,15 @@ func (p *RenderPassEncoder) SetBlendConstant(color *Color) {
 	runtime.KeepAlive(p)
 }
 
+// SetIndexBuffer sets the index buffer for the draws that follow.
+// The size defaults to the rest of the buffer if it is 0 or WholeSize.
 func (p *RenderPassEncoder) SetIndexBuffer(buffer *Buffer, format IndexFormat, offset uint64, size uint64) {
 	C.wgpuRenderPassEncoderSetIndexBuffer(
 		p.use().ref,
 		buffer.use().ref,
 		C.WGPUIndexFormat(format),
 		C.uint64_t(offset),
-		C.uint64_t(size),
+		C.uint64_t(cmp.Or(size, WholeSize)),
 	)
 	runtime.KeepAlive(p)
 	runtime.KeepAlive(buffer)
@@ -199,13 +202,15 @@ func (p *RenderPassEncoder) SetStencilReference(reference uint32) {
 	runtime.KeepAlive(p)
 }
 
+// SetVertexBuffer sets the vertex buffer of the slot for the draws that follow.
+// The size defaults to the rest of the buffer if it is 0 or WholeSize.
 func (p *RenderPassEncoder) SetVertexBuffer(slot uint32, buffer *Buffer, offset uint64, size uint64) {
 	C.wgpuRenderPassEncoderSetVertexBuffer(
 		p.use().ref,
 		C.uint32_t(slot),
 		buffer.use().ref,
 		C.uint64_t(offset),
-		C.uint64_t(size),
+		C.uint64_t(cmp.Or(size, WholeSize)),
 	)
 	runtime.KeepAlive(p)
 	runtime.KeepAlive(buffer)
