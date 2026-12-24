@@ -156,7 +156,7 @@ func TestComputeDoublesValues(t *testing.T) {
 
 	pipeline := device.CreateComputePipeline(&ComputePipelineDescriptor{
 		Layout:  pipelineLayout,
-		Compute: ProgrammableStageDescriptor{Module: shader, EntryPoint: "main"},
+		Compute: ProgrammableStageDescriptor{Module: shader},
 	})
 	defer pipeline.Release()
 
@@ -226,8 +226,7 @@ func testRenderQuad(t *testing.T, useBundle bool) {
 
 	pipeline := device.CreateRenderPipeline(&RenderPipelineDescriptor{
 		Vertex: VertexState{
-			Module:     shader,
-			EntryPoint: "vs",
+			Module: shader,
 			Buffers: []VertexBufferLayout{{
 				ArrayStride: 8,
 				StepMode:    VertexStepModeVertex,
@@ -237,9 +236,8 @@ func testRenderQuad(t *testing.T, useBundle bool) {
 		Primitive:   PrimitiveState{Topology: PrimitiveTopologyTriangleList},
 		Multisample: MultisampleState{Mask: 0xffffffff},
 		Fragment: &FragmentState{
-			Module:     shader,
-			EntryPoint: "fs",
-			Targets:    []ColorTargetState{{Format: format, WriteMask: ColorWriteMaskAll}},
+			Module:  shader,
+			Targets: []ColorTargetState{{Format: format, WriteMask: ColorWriteMaskAll}},
 		},
 	})
 	defer pipeline.Release()

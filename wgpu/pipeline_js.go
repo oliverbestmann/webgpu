@@ -55,7 +55,8 @@ func (g VertexBufferLayout) toJS() js.Value {
 // VertexState as described:
 // https://gpuweb.github.io/gpuweb/#dictdef-gpuvertexstate
 type VertexState struct {
-	Module     *ShaderModule
+	Module *ShaderModule
+	// EntryPoint can be empty if the module has only one entry point for the stage.
 	EntryPoint string
 	Buffers    []VertexBufferLayout
 }
@@ -63,7 +64,7 @@ type VertexState struct {
 func (g VertexState) toJS() js.Value {
 	return js.ValueOf(map[string]any{
 		"module":     pointerToJS(g.Module),
-		"entryPoint": g.EntryPoint,
+		"entryPoint": entryPointToJS(g.EntryPoint),
 		"buffers":    sliceToJS(g.Buffers, VertexBufferLayout.toJS),
 	})
 }
@@ -201,7 +202,8 @@ func (g ColorTargetState) toJS() js.Value {
 // FragmentState as described:
 // https://gpuweb.github.io/gpuweb/#dictdef-gpufragmentstate
 type FragmentState struct {
-	Module     *ShaderModule
+	Module *ShaderModule
+	// EntryPoint can be empty if the module has only one entry point for the stage.
 	EntryPoint string
 	Targets    []ColorTargetState
 }
@@ -209,7 +211,7 @@ type FragmentState struct {
 func (g FragmentState) toJS() js.Value {
 	return js.ValueOf(map[string]any{
 		"module":     pointerToJS(g.Module),
-		"entryPoint": g.EntryPoint,
+		"entryPoint": entryPointToJS(g.EntryPoint),
 		"targets":    sliceToJS(g.Targets, ColorTargetState.toJS),
 	})
 }
