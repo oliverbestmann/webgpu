@@ -168,7 +168,7 @@ func TestComputeDoublesValues(t *testing.T) {
 
 	bindGroup := device.CreateBindGroup(&BindGroupDescriptor{
 		Layout:  bindGroupLayout,
-		Entries: []BindGroupEntry{{Binding: 0, Buffer: values, Size: WholeSize}},
+		Entries: []BindGroupEntry{{Binding: 0, Buffer: values}},
 	})
 	defer bindGroup.Release()
 
