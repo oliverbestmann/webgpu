@@ -146,3 +146,13 @@ func TestTextureDescriptorDefaults(t *testing.T) {
 		t.Fatalf("got  %s\nwant %s", got, want)
 	}
 }
+
+func TestSampleCountDefaults(t *testing.T) {
+	if got, want := jsonOf(MultisampleState{}.toJS()), `{"count":1,"mask":0,"alphaToCoverageEnabled":false}`; got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+
+	if got := (&RenderBundleEncoderDescriptor{}).toJS().Get("sampleCount").Int(); got != 1 {
+		t.Fatalf("got a sample count of %d, want 1", got)
+	}
+}

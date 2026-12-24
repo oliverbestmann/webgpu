@@ -235,7 +235,7 @@ func testRenderQuad(t *testing.T, useBundle bool) {
 			}},
 		},
 		Primitive:   PrimitiveState{Topology: PrimitiveTopologyTriangleList},
-		Multisample: MultisampleState{Count: 1, Mask: 0xffffffff},
+		Multisample: MultisampleState{Mask: 0xffffffff},
 		Fragment: &FragmentState{
 			Module:     shader,
 			EntryPoint: "fs",
@@ -297,7 +297,6 @@ func testRenderQuad(t *testing.T, useBundle bool) {
 	if useBundle {
 		bundleEncoder := device.CreateRenderBundleEncoder(&RenderBundleEncoderDescriptor{
 			ColorFormats: []TextureFormat{format},
-			SampleCount:  1,
 		})
 		bundleEncoder.SetPipeline(pipeline)
 		bundleEncoder.SetBindGroup(0, bindGroup, nil)

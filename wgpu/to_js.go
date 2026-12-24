@@ -192,7 +192,7 @@ func (g *RenderBundleEncoderDescriptor) toJS() js.Value {
 		"label":              labelToJS(g.Label),
 		"colorFormats":       sliceToJS(g.ColorFormats, enumToJS[TextureFormat]),
 		"depthStencilFormat": enumToJS(g.DepthStencilFormat),
-		"sampleCount":        g.SampleCount,
+		"sampleCount":        cmp.Or(g.SampleCount, 1),
 		"depthReadOnly":      g.DepthReadOnly,
 		"stencilReadOnly":    g.StencilReadOnly,
 	})

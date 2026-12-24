@@ -259,9 +259,10 @@ type RenderBundleEncoderDescriptor struct {
 	Label              string
 	ColorFormats       []TextureFormat
 	DepthStencilFormat TextureFormat
-	SampleCount        uint32
-	DepthReadOnly      bool
-	StencilReadOnly    bool
+	// SampleCount defaults to 1 if it is 0.
+	SampleCount     uint32
+	DepthReadOnly   bool
+	StencilReadOnly bool
 }
 
 type RenderBundleDescriptor struct {
