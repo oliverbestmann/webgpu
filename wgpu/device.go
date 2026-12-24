@@ -314,7 +314,9 @@ type PipelineLayoutDescriptor struct {
 	Label            string
 	BindGroupLayouts []*BindGroupLayout
 
-	// enable support for immediates
+	// EnableImmediates reserves the MaxImmediateSize of the device for SetImmediates.
+	// It needs NativeFeatureImmediates and a MaxImmediateSize of at least 4 in the
+	// RequiredLimits of the device.
 	EnableImmediates bool
 }
 
@@ -347,7 +349,8 @@ func (g *Device) TryCreatePipelineLayout(descriptor *PipelineLayoutDescriptor) (
 		}
 
 		if descriptor.EnableImmediates {
-			desc.immediateSize = 4
+			// without any immediates in the limits, wgpu-native returns an error for the layout
+			desc.immediateSize = C.uint32_t(max(4, g.GetLimits().MaxImmediateSize))
 		}
 	}
 
