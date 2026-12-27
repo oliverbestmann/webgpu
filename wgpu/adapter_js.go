@@ -35,11 +35,57 @@ func (g *Adapter) RequestDevice(descriptor *DeviceDescriptor) (*Device, error) {
 	if !device.Truthy() {
 		return nil, fmt.Errorf("failed to request device: no WebGPU device available")
 	}
+	if descriptor != nil && descriptor.DeviceLostCallback != nil {
+		watchLost(device.Get("lost"), descriptor.DeviceLostCallback)
+	}
 	return &Device{jsValue: device}, nil
 }
 
+// watchLost calls callback once the promise lost of a GPUDevice settles: the
+// browser lost the device, as when the GPU process crashes or the driver resets
+// it, or the device was destroyed. The callback runs on its own goroutine, as the
+// callbacks of MapAsync do, so it may block.
+func watchLost(lost js.Value, callback DeviceLostCallback) {
+	go func() {
+		info, ok := jsx.Await(lost)
+		if !ok {
+			return // lost never rejects.
+		}
+		reason, ok := enumFromJS[DeviceLostReason](info.Get("reason").String())
+		if !ok {
+			reason = DeviceLostReasonUnknown
+		}
+		callback(reason, info.Get("message").String())
+	}()
+}
+
+// GetInfo returns what the browser tells of the adapter: often little, to
+// prevent fingerprinting. A fallback adapter, a software one like SwiftShader,
+// is of type AdapterTypeCPU, as natively. Browsers do not tell discrete from
+// integrated GPUs: any other adapter is of type AdapterTypeUnknown.
 func (g *Adapter) GetInfo() AdapterInfo {
-	return AdapterInfo{} // TODO(kai): implement?
+	result := AdapterInfo{AdapterType: AdapterTypeUnknown, BackendType: BackendTypeWebGPU}
+	if g.jsValue.Get("isFallbackAdapter").Truthy() { // Older browsers tell it here.
+		result.AdapterType = AdapterTypeCPU
+	}
+	info := g.jsValue.Get("info")
+	if !info.Truthy() {
+		return result
+	}
+	str := func(name string) string {
+		if v := info.Get(name); v.Type() == js.TypeString {
+			return v.String()
+		}
+		return ""
+	}
+	result.Vendor = str("vendor")
+	result.Architecture = str("architecture")
+	result.Device = str("device")
+	result.Description = str("description")
+	if info.Get("isFallbackAdapter").Truthy() {
+		result.AdapterType = AdapterTypeCPU
+	}
+	return result
 }
 
 func (g *Adapter) GetLimits() Limits {
