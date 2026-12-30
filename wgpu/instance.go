@@ -288,6 +288,8 @@ type GlobalReport struct {
 	Hub      *HubReport
 }
 
+// GenerateReport returns only zeros since wgpu-native v31, as wgpu does not count its
+// objects anymore.
 func (g *Instance) GenerateReport() GlobalReport {
 	defer runtime.KeepAlive(g)
 
