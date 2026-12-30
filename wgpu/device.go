@@ -1014,5 +1014,7 @@ func (g *Device) HasFeature(feature FeatureName) bool {
 func (g *Device) Poll(wait bool, submissionIndex *uint64) (queueEmpty bool) {
 	defer runtime.KeepAlive(g)
 
-	return goBool(C.wgpuDevicePoll(g.use().ref, cBool(wait), (*C.WGPUSubmissionIndex)(submissionIndex)))
+	// a timeout of 0 waits without a limit
+	status := C.wgpuDevicePoll(g.use().ref, cBool(wait), (*C.WGPUSubmissionIndex)(submissionIndex), 0)
+	return status == C.WGPUNativePollStatus_QueueEmpty
 }

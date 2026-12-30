@@ -6,7 +6,10 @@ set -ex -o pipefail
 # the header files to wgpu/lib.
 # the library files are pushed to branches according to the arch.
 
-VERSION="v29.0.1.1"
+# the repository that has the release
+REPO="cogentcore/wgpu-native"
+
+VERSION="v31.0.1.0-cogent.1"
 
 ZIPS="releases-$VERSION"
 
@@ -22,7 +25,7 @@ function download-and-extract {
       rm -rf wgpu-native zips
       mkdir zips
 
-      git clone https://github.com/gfx-rs/wgpu-native wgpu-native
+      git clone "https://github.com/$REPO" wgpu-native
       pushd wgpu-native
         gh release download $VERSION --dir ../zips -p "*-release.zip"
       popd
