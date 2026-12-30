@@ -4,6 +4,7 @@ package wgpu
 
 import (
 	"runtime"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -97,46 +98,50 @@ func TestShareAppliesToAllCopies(t *testing.T) {
 }
 
 func TestReleaseByGC(t *testing.T) {
-	instance := CreateInstance(nil)
-	defer instance.Release()
+	device, _ := newTestDevice(t)
 
-	device, _ := newTestDeviceOf(t, instance)
-
-	liveBuffers := func() int {
-		return int(instance.GenerateReport().Hub.Buffers.NumKeptFromUser)
+	// wgpu-native does not count the live objects, so the finalizers do it. This replaces
+	// the finalizer of the state with one that also counts.
+	var released atomic.Int64
+	countRelease := func(state *bufferState) {
+		runtime.SetFinalizer(state, nil)
+		runtime.SetFinalizer(state, func(s *bufferState) {
+			s.finalize()
+			if s.ref == nil && s.device == nil {
+				released.Add(1)
+			}
+		})
 	}
 
 	const count = 50
 
-	var kept []*bufferState
+	var kept []*Buffer
 	func() {
 		for range count {
 			desc := &BufferDescriptor{Size: 64, Usage: BufferUsageVertex}
-			device.CreateBuffer(desc)
+			countRelease(device.CreateBuffer(desc).state)
 
 			buffer := device.CreateBuffer(desc)
 			buffer.state.keepOnGC = true
-			kept = append(kept, buffer.state)
+			kept = append(kept, buffer)
 		}
 	}()
 
-	require.Equal(t, 2*count, liveBuffers())
-
-	// the pool also needs a second GC to drop its content
 	require.Eventually(t, func() bool {
 		runtime.GC()
-		return liveBuffers() == count
+		return released.Load() == count
 	}, 10*time.Second, 10*time.Millisecond)
 
 	// finalizing does not release an object with keepOnGC, releasing resets the flag
-	for _, state := range kept {
+	for _, buffer := range kept {
+		state := buffer.state
 		state.finalize()
-	}
-	require.Equal(t, count, liveBuffers())
+		require.True(t, buffer.IsValid())
+		require.NotNil(t, state.ref)
 
-	for _, state := range kept {
-		(&Buffer{state: state, generation: state.generation.Load()}).Release()
+		buffer.Release()
+		require.False(t, buffer.IsValid())
+		require.Nil(t, state.ref)
 		require.False(t, state.keepOnGC)
 	}
-	require.Zero(t, liveBuffers())
 }
