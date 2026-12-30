@@ -611,6 +611,8 @@ const DownlevelFlagsNonblockingQueryResolve DownlevelFlags = 0x00400000
 const DownlevelFlagsShaderF16InF32 DownlevelFlags = 0x00800000
 const DownlevelFlagsMsl21 DownlevelFlags = 0x01000000
 const DownlevelFlagsTextureCompression DownlevelFlags = 0x02000000
+const DownlevelFlagsLinearInterpolation DownlevelFlags = 0x04000000
+const DownlevelFlagsArbitraryBindingViewDimensions DownlevelFlags = 0x08000000
 
 func (v DownlevelFlags) String() string {
 	switch v {
@@ -668,6 +670,10 @@ func (v DownlevelFlags) String() string {
 		return "msl21"
 	case DownlevelFlagsTextureCompression:
 		return "texture-compression"
+	case DownlevelFlagsLinearInterpolation:
+		return "linear-interpolation"
+	case DownlevelFlagsArbitraryBindingViewDimensions:
+		return "arbitrary-binding-view-dimensions"
 	default:
 		return ""
 	}
