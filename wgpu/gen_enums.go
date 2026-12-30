@@ -4,6 +4,48 @@ package wgpu
 
 import "fmt"
 
+type AccelerationStructureFlags uint64
+
+const AccelerationStructureFlagsNone AccelerationStructureFlags = 0x00000000
+
+func (v AccelerationStructureFlags) String() string {
+	switch v {
+	case AccelerationStructureFlagsNone:
+		return "none"
+	default:
+		return ""
+	}
+}
+
+type AccelerationStructureGeometryFlags uint64
+
+const AccelerationStructureGeometryFlagsNone AccelerationStructureGeometryFlags = 0x00000000
+
+func (v AccelerationStructureGeometryFlags) String() string {
+	switch v {
+	case AccelerationStructureGeometryFlagsNone:
+		return "none"
+	default:
+		return ""
+	}
+}
+
+type AccelerationStructureUpdateMode uint32
+
+const AccelerationStructureUpdateModeBuild AccelerationStructureUpdateMode = 0x00000000
+const AccelerationStructureUpdateModePreferUpdate AccelerationStructureUpdateMode = 0x00000001
+
+func (v AccelerationStructureUpdateMode) String() string {
+	switch v {
+	case AccelerationStructureUpdateModeBuild:
+		return "build"
+	case AccelerationStructureUpdateModePreferUpdate:
+		return "prefer-update"
+	default:
+		return ""
+	}
+}
+
 type AdapterType uint32
 
 const AdapterTypeDiscreteGPU AdapterType = 0x00000001
@@ -80,6 +122,22 @@ func (v BackendType) String() string {
 		return "open-gl"
 	case BackendTypeOpenGLES:
 		return "open-gles"
+	default:
+		return ""
+	}
+}
+
+type BlasGeometryKind uint32
+
+const BlasGeometryKindTriangles BlasGeometryKind = 0x00000000
+const BlasGeometryKindAABBs BlasGeometryKind = 0x00000001
+
+func (v BlasGeometryKind) String() string {
+	switch v {
+	case BlasGeometryKindTriangles:
+		return "triangles"
+	case BlasGeometryKindAABBs:
+		return "aab-bs"
 	default:
 		return ""
 	}
@@ -505,6 +563,116 @@ func (v DeviceLostReason) String() string {
 	}
 }
 
+type DisplayGamut uint32
+
+const DisplayGamutSrgb DisplayGamut = 0x00000000
+const DisplayGamutDisplayP3 DisplayGamut = 0x00000001
+const DisplayGamutRec2020 DisplayGamut = 0x00000002
+
+func (v DisplayGamut) String() string {
+	switch v {
+	case DisplayGamutSrgb:
+		return "srgb"
+	case DisplayGamutDisplayP3:
+		return "display-p3"
+	case DisplayGamutRec2020:
+		return "rec2020"
+	default:
+		return ""
+	}
+}
+
+type DownlevelFlags uint64
+
+const DownlevelFlagsNone DownlevelFlags = 0x00000000
+const DownlevelFlagsComputeShaders DownlevelFlags = 0x00000001
+const DownlevelFlagsFragmentWritableStorage DownlevelFlags = 0x00000002
+const DownlevelFlagsIndirectExecution DownlevelFlags = 0x00000004
+const DownlevelFlagsBaseVertex DownlevelFlags = 0x00000008
+const DownlevelFlagsReadOnlyDepthStencil DownlevelFlags = 0x00000010
+const DownlevelFlagsNonPowerOfTwoMipmappedTextures DownlevelFlags = 0x00000020
+const DownlevelFlagsCubeArrayTextures DownlevelFlags = 0x00000040
+const DownlevelFlagsComparisonSamplers DownlevelFlags = 0x00000080
+const DownlevelFlagsIndependentBlend DownlevelFlags = 0x00000100
+const DownlevelFlagsVertexStorage DownlevelFlags = 0x00000200
+const DownlevelFlagsAnisotropicFiltering DownlevelFlags = 0x00000400
+const DownlevelFlagsFragmentStorage DownlevelFlags = 0x00000800
+const DownlevelFlagsMultisampledShading DownlevelFlags = 0x00001000
+const DownlevelFlagsDepthTextureAndBufferCopies DownlevelFlags = 0x00002000
+const DownlevelFlagsWebGpuTextureFormatSupport DownlevelFlags = 0x00004000
+const DownlevelFlagsBufferBindingsNot16ByteAligned DownlevelFlags = 0x00008000
+const DownlevelFlagsUnrestrictedIndexBuffer DownlevelFlags = 0x00010000
+const DownlevelFlagsFullDrawIndexUint32 DownlevelFlags = 0x00020000
+const DownlevelFlagsDepthBiasClamp DownlevelFlags = 0x00040000
+const DownlevelFlagsViewFormats DownlevelFlags = 0x00080000
+const DownlevelFlagsUnrestrictedExternalTextureCopies DownlevelFlags = 0x00100000
+const DownlevelFlagsSurfaceViewFormats DownlevelFlags = 0x00200000
+const DownlevelFlagsNonblockingQueryResolve DownlevelFlags = 0x00400000
+const DownlevelFlagsShaderF16InF32 DownlevelFlags = 0x00800000
+const DownlevelFlagsMsl21 DownlevelFlags = 0x01000000
+const DownlevelFlagsTextureCompression DownlevelFlags = 0x02000000
+
+func (v DownlevelFlags) String() string {
+	switch v {
+	case DownlevelFlagsNone:
+		return "none"
+	case DownlevelFlagsComputeShaders:
+		return "compute-shaders"
+	case DownlevelFlagsFragmentWritableStorage:
+		return "fragment-writable-storage"
+	case DownlevelFlagsIndirectExecution:
+		return "indirect-execution"
+	case DownlevelFlagsBaseVertex:
+		return "base-vertex"
+	case DownlevelFlagsReadOnlyDepthStencil:
+		return "read-only-depth-stencil"
+	case DownlevelFlagsNonPowerOfTwoMipmappedTextures:
+		return "non-power-of-two-mipmapped-textures"
+	case DownlevelFlagsCubeArrayTextures:
+		return "cube-array-textures"
+	case DownlevelFlagsComparisonSamplers:
+		return "comparison-samplers"
+	case DownlevelFlagsIndependentBlend:
+		return "independent-blend"
+	case DownlevelFlagsVertexStorage:
+		return "vertex-storage"
+	case DownlevelFlagsAnisotropicFiltering:
+		return "anisotropic-filtering"
+	case DownlevelFlagsFragmentStorage:
+		return "fragment-storage"
+	case DownlevelFlagsMultisampledShading:
+		return "multisampled-shading"
+	case DownlevelFlagsDepthTextureAndBufferCopies:
+		return "depth-texture-and-buffer-copies"
+	case DownlevelFlagsWebGpuTextureFormatSupport:
+		return "web-gpu-texture-format-support"
+	case DownlevelFlagsBufferBindingsNot16ByteAligned:
+		return "buffer-bindings-not16byte-aligned"
+	case DownlevelFlagsUnrestrictedIndexBuffer:
+		return "unrestricted-index-buffer"
+	case DownlevelFlagsFullDrawIndexUint32:
+		return "full-draw-index-uint32"
+	case DownlevelFlagsDepthBiasClamp:
+		return "depth-bias-clamp"
+	case DownlevelFlagsViewFormats:
+		return "view-formats"
+	case DownlevelFlagsUnrestrictedExternalTextureCopies:
+		return "unrestricted-external-texture-copies"
+	case DownlevelFlagsSurfaceViewFormats:
+		return "surface-view-formats"
+	case DownlevelFlagsNonblockingQueryResolve:
+		return "nonblocking-query-resolve"
+	case DownlevelFlagsShaderF16InF32:
+		return "shader-f16in-f32"
+	case DownlevelFlagsMsl21:
+		return "msl21"
+	case DownlevelFlagsTextureCompression:
+		return "texture-compression"
+	default:
+		return ""
+	}
+}
+
 type Dx12Compiler uint32
 
 const Dx12CompilerUndefined Dx12Compiler = 0x00000000
@@ -700,12 +868,21 @@ const NativeFeatureShaderInt64 FeatureName = 0x00030026
 const NativeFeatureShaderFloat32Atomic FeatureName = 0x00030027
 const NativeFeatureTextureAtomic FeatureName = 0x00030028
 const NativeFeatureTextureFormatP010 FeatureName = 0x00030029
+const NativeFeatureExternalTexture FeatureName = 0x0003002A
 const NativeFeaturePipelineCache FeatureName = 0x0003002B
 const NativeFeatureShaderInt64AtomicMinMax FeatureName = 0x0003002C
 const NativeFeatureShaderInt64AtomicAllOps FeatureName = 0x0003002D
+const NativeFeatureVulkanGoogleDisplayTiming FeatureName = 0x0003002E
+const NativeFeatureVulkanExternalMemoryWin32 FeatureName = 0x0003002F
 const NativeFeatureTextureInt64Atomic FeatureName = 0x00030030
+const NativeFeatureExperimentalMeshShader FeatureName = 0x00030032
+const NativeFeatureExperimentalRayHitVertexReturn FeatureName = 0x00030033
+const NativeFeatureExperimentalMeshShaderMultiview FeatureName = 0x00030034
+const NativeFeatureExtendedAccelerationStructureVertexFormats FeatureName = 0x00030035
+const NativeFeaturePassthroughShaders FeatureName = 0x00030036
 const NativeFeatureShaderBarycentrics FeatureName = 0x00030037
 const NativeFeatureSelectiveMultiview FeatureName = 0x00030038
+const NativeFeatureExperimentalMeshShaderPoints FeatureName = 0x00030039
 const NativeFeatureMultisampleArray FeatureName = 0x0003003A
 const NativeFeatureCooperativeMatrix FeatureName = 0x0003003B
 const NativeFeatureShaderPerVertex FeatureName = 0x0003003C
@@ -713,6 +890,9 @@ const NativeFeatureShaderDrawIndex FeatureName = 0x0003003D
 const NativeFeatureAccelerationStructureBindingArray FeatureName = 0x0003003E
 const NativeFeatureMemoryDecorationCoherent FeatureName = 0x0003003F
 const NativeFeatureMemoryDecorationVolatile FeatureName = 0x00030040
+const NativeFeatureVulkanExternalMemoryFd FeatureName = 0x00030041
+const NativeFeatureVulkanExternalMemoryDmaBuf FeatureName = 0x00030042
+const NativeFeatureExperimentalRayTracingPipelines FeatureName = 0x00030043
 
 func (v FeatureName) String() string {
 	switch v {
@@ -832,18 +1012,36 @@ func (v FeatureName) String() string {
 		return "native-feature-texture-atomic"
 	case NativeFeatureTextureFormatP010:
 		return "native-feature-texture-format-p010"
+	case NativeFeatureExternalTexture:
+		return "native-feature-external-texture"
 	case NativeFeaturePipelineCache:
 		return "native-feature-pipeline-cache"
 	case NativeFeatureShaderInt64AtomicMinMax:
 		return "native-feature-shader-int64atomic-min-max"
 	case NativeFeatureShaderInt64AtomicAllOps:
 		return "native-feature-shader-int64atomic-all-ops"
+	case NativeFeatureVulkanGoogleDisplayTiming:
+		return "native-feature-vulkan-google-display-timing"
+	case NativeFeatureVulkanExternalMemoryWin32:
+		return "native-feature-vulkan-external-memory-win32"
 	case NativeFeatureTextureInt64Atomic:
 		return "native-feature-texture-int64atomic"
+	case NativeFeatureExperimentalMeshShader:
+		return "native-feature-experimental-mesh-shader"
+	case NativeFeatureExperimentalRayHitVertexReturn:
+		return "native-feature-experimental-ray-hit-vertex-return"
+	case NativeFeatureExperimentalMeshShaderMultiview:
+		return "native-feature-experimental-mesh-shader-multiview"
+	case NativeFeatureExtendedAccelerationStructureVertexFormats:
+		return "native-feature-extended-acceleration-structure-vertex-formats"
+	case NativeFeaturePassthroughShaders:
+		return "native-feature-passthrough-shaders"
 	case NativeFeatureShaderBarycentrics:
 		return "native-feature-shader-barycentrics"
 	case NativeFeatureSelectiveMultiview:
 		return "native-feature-selective-multiview"
+	case NativeFeatureExperimentalMeshShaderPoints:
+		return "native-feature-experimental-mesh-shader-points"
 	case NativeFeatureMultisampleArray:
 		return "native-feature-multisample-array"
 	case NativeFeatureCooperativeMatrix:
@@ -858,6 +1056,12 @@ func (v FeatureName) String() string {
 		return "native-feature-memory-decoration-coherent"
 	case NativeFeatureMemoryDecorationVolatile:
 		return "native-feature-memory-decoration-volatile"
+	case NativeFeatureVulkanExternalMemoryFd:
+		return "native-feature-vulkan-external-memory-fd"
+	case NativeFeatureVulkanExternalMemoryDmaBuf:
+		return "native-feature-vulkan-external-memory-dma-buf"
+	case NativeFeatureExperimentalRayTracingPipelines:
+		return "native-feature-experimental-ray-tracing-pipelines"
 	default:
 		return ""
 	}
@@ -1008,6 +1212,7 @@ type LoadOp uint32
 const LoadOpUndefined LoadOp = 0x00000000
 const LoadOpLoad LoadOp = 0x00000001
 const LoadOpClear LoadOp = 0x00000002
+const LoadOpDontCare LoadOp = 0x00030001
 
 func (v LoadOp) String() string {
 	switch v {
@@ -1017,6 +1222,8 @@ func (v LoadOp) String() string {
 		return "load"
 	case LoadOpClear:
 		return "clear"
+	case LoadOpDontCare:
+		return "dont-care"
 	default:
 		return ""
 	}
@@ -1091,6 +1298,28 @@ func (v MapMode) String() string {
 	}
 }
 
+type MemoryHints uint32
+
+const MemoryHintsUndefined MemoryHints = 0x00000000
+const MemoryHintsPerformance MemoryHints = 0x00000001
+const MemoryHintsMemoryUsage MemoryHints = 0x00000002
+const MemoryHintsManual MemoryHints = 0x00000003
+
+func (v MemoryHints) String() string {
+	switch v {
+	case MemoryHintsUndefined:
+		return "undefined"
+	case MemoryHintsPerformance:
+		return "performance"
+	case MemoryHintsMemoryUsage:
+		return "memory-usage"
+	case MemoryHintsManual:
+		return "manual"
+	default:
+		return ""
+	}
+}
+
 type MipmapFilterMode uint32
 
 const MipmapFilterModeUndefined MipmapFilterMode = 0x00000000
@@ -1123,6 +1352,28 @@ func (v NativeAddressMode) String() string {
 	}
 }
 
+type NativeCooperativeScalarType uint32
+
+const NativeCooperativeScalarTypeF32 NativeCooperativeScalarType = 0x00000000
+const NativeCooperativeScalarTypeF16 NativeCooperativeScalarType = 0x00000001
+const NativeCooperativeScalarTypeI32 NativeCooperativeScalarType = 0x00000002
+const NativeCooperativeScalarTypeU32 NativeCooperativeScalarType = 0x00000003
+
+func (v NativeCooperativeScalarType) String() string {
+	switch v {
+	case NativeCooperativeScalarTypeF32:
+		return "f32"
+	case NativeCooperativeScalarTypeF16:
+		return "f16"
+	case NativeCooperativeScalarTypeI32:
+		return "i32"
+	case NativeCooperativeScalarTypeU32:
+		return "u32"
+	default:
+		return ""
+	}
+}
+
 type NativeDisplayHandleType uint32
 
 const NativeDisplayHandleTypeNone NativeDisplayHandleType = 0x00000000
@@ -1145,6 +1396,28 @@ func (v NativeDisplayHandleType) String() string {
 	}
 }
 
+type NativePollStatus uint32
+
+const NativePollStatusQueueEmpty NativePollStatus = 0x00000001
+const NativePollStatusWaitSucceeded NativePollStatus = 0x00000002
+const NativePollStatusPoll NativePollStatus = 0x00000003
+const NativePollStatusTimeout NativePollStatus = 0x00000004
+
+func (v NativePollStatus) String() string {
+	switch v {
+	case NativePollStatusQueueEmpty:
+		return "queue-empty"
+	case NativePollStatusWaitSucceeded:
+		return "wait-succeeded"
+	case NativePollStatusPoll:
+		return "poll"
+	case NativePollStatusTimeout:
+		return "timeout"
+	default:
+		return ""
+	}
+}
+
 type NativeQueryType uint32
 
 const NativeQueryTypePipelineStatistics NativeQueryType = 0x00030000
@@ -1162,6 +1435,21 @@ type NativeTextureFormat uint32
 
 const NativeTextureFormatNV12 NativeTextureFormat = 0x00030007
 const NativeTextureFormatP010 NativeTextureFormat = 0x00030008
+const NativeTextureFormatR64Uint NativeTextureFormat = 0x00030009
+const NativeTextureFormatAstc4x4Sfloat NativeTextureFormat = 0x0003000A
+const NativeTextureFormatAstc5x4Sfloat NativeTextureFormat = 0x0003000B
+const NativeTextureFormatAstc5x5Sfloat NativeTextureFormat = 0x0003000C
+const NativeTextureFormatAstc6x5Sfloat NativeTextureFormat = 0x0003000D
+const NativeTextureFormatAstc6x6Sfloat NativeTextureFormat = 0x0003000E
+const NativeTextureFormatAstc8x5Sfloat NativeTextureFormat = 0x0003000F
+const NativeTextureFormatAstc8x6Sfloat NativeTextureFormat = 0x00030010
+const NativeTextureFormatAstc8x8Sfloat NativeTextureFormat = 0x00030011
+const NativeTextureFormatAstc10x5Sfloat NativeTextureFormat = 0x00030012
+const NativeTextureFormatAstc10x6Sfloat NativeTextureFormat = 0x00030013
+const NativeTextureFormatAstc10x8Sfloat NativeTextureFormat = 0x00030014
+const NativeTextureFormatAstc10x10Sfloat NativeTextureFormat = 0x00030015
+const NativeTextureFormatAstc12x10Sfloat NativeTextureFormat = 0x00030016
+const NativeTextureFormatAstc12x12Sfloat NativeTextureFormat = 0x00030017
 
 func (v NativeTextureFormat) String() string {
 	switch v {
@@ -1169,6 +1457,82 @@ func (v NativeTextureFormat) String() string {
 		return "nv12"
 	case NativeTextureFormatP010:
 		return "p010"
+	case NativeTextureFormatR64Uint:
+		return "r64uint"
+	case NativeTextureFormatAstc4x4Sfloat:
+		return "astc4x4sfloat"
+	case NativeTextureFormatAstc5x4Sfloat:
+		return "astc5x4sfloat"
+	case NativeTextureFormatAstc5x5Sfloat:
+		return "astc5x5sfloat"
+	case NativeTextureFormatAstc6x5Sfloat:
+		return "astc6x5sfloat"
+	case NativeTextureFormatAstc6x6Sfloat:
+		return "astc6x6sfloat"
+	case NativeTextureFormatAstc8x5Sfloat:
+		return "astc8x5sfloat"
+	case NativeTextureFormatAstc8x6Sfloat:
+		return "astc8x6sfloat"
+	case NativeTextureFormatAstc8x8Sfloat:
+		return "astc8x8sfloat"
+	case NativeTextureFormatAstc10x5Sfloat:
+		return "astc10x5sfloat"
+	case NativeTextureFormatAstc10x6Sfloat:
+		return "astc10x6sfloat"
+	case NativeTextureFormatAstc10x8Sfloat:
+		return "astc10x8sfloat"
+	case NativeTextureFormatAstc10x10Sfloat:
+		return "astc10x10sfloat"
+	case NativeTextureFormatAstc12x10Sfloat:
+		return "astc12x10sfloat"
+	case NativeTextureFormatAstc12x12Sfloat:
+		return "astc12x12sfloat"
+	default:
+		return ""
+	}
+}
+
+type NativeTextureFormatFeatureFlags uint64
+
+const NativeTextureFormatFeatureFlagsNone NativeTextureFormatFeatureFlags = 0x00000000
+const NativeTextureFormatFeatureFlagsFilterable NativeTextureFormatFeatureFlags = 0x00000001
+const NativeTextureFormatFeatureFlagsMultisampleX2 NativeTextureFormatFeatureFlags = 0x00000002
+const NativeTextureFormatFeatureFlagsMultisampleX4 NativeTextureFormatFeatureFlags = 0x00000004
+const NativeTextureFormatFeatureFlagsMultisampleX8 NativeTextureFormatFeatureFlags = 0x00000008
+const NativeTextureFormatFeatureFlagsMultisampleX16 NativeTextureFormatFeatureFlags = 0x00000010
+const NativeTextureFormatFeatureFlagsMultisampleResolve NativeTextureFormatFeatureFlags = 0x00000020
+const NativeTextureFormatFeatureFlagsStorageReadOnly NativeTextureFormatFeatureFlags = 0x00000040
+const NativeTextureFormatFeatureFlagsStorageWriteOnly NativeTextureFormatFeatureFlags = 0x00000080
+const NativeTextureFormatFeatureFlagsStorageReadWrite NativeTextureFormatFeatureFlags = 0x00000100
+const NativeTextureFormatFeatureFlagsStorageAtomic NativeTextureFormatFeatureFlags = 0x00000200
+const NativeTextureFormatFeatureFlagsBlendable NativeTextureFormatFeatureFlags = 0x00000400
+
+func (v NativeTextureFormatFeatureFlags) String() string {
+	switch v {
+	case NativeTextureFormatFeatureFlagsNone:
+		return "none"
+	case NativeTextureFormatFeatureFlagsFilterable:
+		return "filterable"
+	case NativeTextureFormatFeatureFlagsMultisampleX2:
+		return "multisample-x2"
+	case NativeTextureFormatFeatureFlagsMultisampleX4:
+		return "multisample-x4"
+	case NativeTextureFormatFeatureFlagsMultisampleX8:
+		return "multisample-x8"
+	case NativeTextureFormatFeatureFlagsMultisampleX16:
+		return "multisample-x16"
+	case NativeTextureFormatFeatureFlagsMultisampleResolve:
+		return "multisample-resolve"
+	case NativeTextureFormatFeatureFlagsStorageReadOnly:
+		return "storage-read-only"
+	case NativeTextureFormatFeatureFlagsStorageWriteOnly:
+		return "storage-write-only"
+	case NativeTextureFormatFeatureFlagsStorageReadWrite:
+		return "storage-read-write"
+	case NativeTextureFormatFeatureFlagsStorageAtomic:
+		return "storage-atomic"
+	case NativeTextureFormatFeatureFlagsBlendable:
+		return "blendable"
 	default:
 		return ""
 	}
@@ -1459,6 +1823,7 @@ const ShaderRuntimeChecksForceLoopBounding ShaderRuntimeChecks = 0x00000002
 const ShaderRuntimeChecksRayQueryInitializationTracking ShaderRuntimeChecks = 0x00000004
 const ShaderRuntimeChecksTaskShaderDispatchTracking ShaderRuntimeChecks = 0x00000008
 const ShaderRuntimeChecksMeshShaderPrimitiveIndicesClamp ShaderRuntimeChecks = 0x00000010
+const ShaderRuntimeChecksIntDivChecks ShaderRuntimeChecks = 0x00000020
 
 func (v ShaderRuntimeChecks) String() string {
 	switch v {
@@ -1474,6 +1839,8 @@ func (v ShaderRuntimeChecks) String() string {
 		return "task-shader-dispatch-tracking"
 	case ShaderRuntimeChecksMeshShaderPrimitiveIndicesClamp:
 		return "mesh-shader-primitive-indices-clamp"
+	case ShaderRuntimeChecksIntDivChecks:
+		return "int-div-checks"
 	default:
 		return ""
 	}
@@ -1561,6 +1928,7 @@ const StorageTextureAccessUndefined StorageTextureAccess = 0x00000001
 const StorageTextureAccessWriteOnly StorageTextureAccess = 0x00000002
 const StorageTextureAccessReadOnly StorageTextureAccess = 0x00000003
 const StorageTextureAccessReadWrite StorageTextureAccess = 0x00000004
+const StorageTextureAccessAtomic StorageTextureAccess = 0x00030001
 
 func (v StorageTextureAccess) String() string {
 	switch v {
@@ -1574,6 +1942,8 @@ func (v StorageTextureAccess) String() string {
 		return "read-only"
 	case StorageTextureAccessReadWrite:
 		return "read-write"
+	case StorageTextureAccessAtomic:
+		return "atomic"
 	default:
 		return ""
 	}
@@ -1593,6 +1963,74 @@ func (v StoreOp) String() string {
 		return "store"
 	case StoreOpDiscard:
 		return "discard"
+	default:
+		return ""
+	}
+}
+
+type SurfaceColorSpace uint32
+
+const SurfaceColorSpaceAuto SurfaceColorSpace = 0x00000000
+const SurfaceColorSpaceSrgb SurfaceColorSpace = 0x00000001
+const SurfaceColorSpaceExtendedSrgbLinear SurfaceColorSpace = 0x00000002
+const SurfaceColorSpaceDisplayP3 SurfaceColorSpace = 0x00000003
+const SurfaceColorSpaceBt2100Pq SurfaceColorSpace = 0x00000004
+const SurfaceColorSpaceBt2100Hlg SurfaceColorSpace = 0x00000005
+const SurfaceColorSpaceExtendedSrgb SurfaceColorSpace = 0x00000006
+const SurfaceColorSpaceExtendedDisplayP3 SurfaceColorSpace = 0x00000007
+
+func (v SurfaceColorSpace) String() string {
+	switch v {
+	case SurfaceColorSpaceAuto:
+		return "auto"
+	case SurfaceColorSpaceSrgb:
+		return "srgb"
+	case SurfaceColorSpaceExtendedSrgbLinear:
+		return "extended-srgb-linear"
+	case SurfaceColorSpaceDisplayP3:
+		return "display-p3"
+	case SurfaceColorSpaceBt2100Pq:
+		return "bt2100pq"
+	case SurfaceColorSpaceBt2100Hlg:
+		return "bt2100hlg"
+	case SurfaceColorSpaceExtendedSrgb:
+		return "extended-srgb"
+	case SurfaceColorSpaceExtendedDisplayP3:
+		return "extended-display-p3"
+	default:
+		return ""
+	}
+}
+
+type SurfaceColorSpaces uint64
+
+const SurfaceColorSpacesNone SurfaceColorSpaces = 0x00000000
+const SurfaceColorSpacesSrgb SurfaceColorSpaces = 0x00000001
+const SurfaceColorSpacesExtendedSrgbLinear SurfaceColorSpaces = 0x00000002
+const SurfaceColorSpacesDisplayP3 SurfaceColorSpaces = 0x00000004
+const SurfaceColorSpacesBt2100Pq SurfaceColorSpaces = 0x00000008
+const SurfaceColorSpacesBt2100Hlg SurfaceColorSpaces = 0x00000010
+const SurfaceColorSpacesExtendedSrgb SurfaceColorSpaces = 0x00000020
+const SurfaceColorSpacesExtendedDisplayP3 SurfaceColorSpaces = 0x00000040
+
+func (v SurfaceColorSpaces) String() string {
+	switch v {
+	case SurfaceColorSpacesNone:
+		return "none"
+	case SurfaceColorSpacesSrgb:
+		return "srgb"
+	case SurfaceColorSpacesExtendedSrgbLinear:
+		return "extended-srgb-linear"
+	case SurfaceColorSpacesDisplayP3:
+		return "display-p3"
+	case SurfaceColorSpacesBt2100Pq:
+		return "bt2100pq"
+	case SurfaceColorSpacesBt2100Hlg:
+		return "bt2100hlg"
+	case SurfaceColorSpacesExtendedSrgb:
+		return "extended-srgb"
+	case SurfaceColorSpacesExtendedDisplayP3:
+		return "extended-display-p3"
 	default:
 		return ""
 	}
@@ -1635,6 +2073,9 @@ const TextureAspectUndefined TextureAspect = 0x00000000
 const TextureAspectAll TextureAspect = 0x00000001
 const TextureAspectStencilOnly TextureAspect = 0x00000002
 const TextureAspectDepthOnly TextureAspect = 0x00000003
+const TextureAspectPlane0 TextureAspect = 0x00030000
+const TextureAspectPlane1 TextureAspect = 0x00030001
+const TextureAspectPlane2 TextureAspect = 0x00030002
 
 func (v TextureAspect) String() string {
 	switch v {
@@ -1646,6 +2087,12 @@ func (v TextureAspect) String() string {
 		return "stencil-only"
 	case TextureAspectDepthOnly:
 		return "depth-only"
+	case TextureAspectPlane0:
+		return "plane0"
+	case TextureAspectPlane1:
+		return "plane1"
+	case TextureAspectPlane2:
+		return "plane2"
 	default:
 		return ""
 	}
@@ -2392,6 +2839,69 @@ func (v WaitStatus) String() string {
 		return "timed-out"
 	case WaitStatusError:
 		return "error"
+	default:
+		return ""
+	}
+}
+
+type WgpuBufferUsage uint64
+
+const WgpuBufferUsageNone WgpuBufferUsage = 0x00000000
+const WgpuBufferUsageBlasInput WgpuBufferUsage = 0x00000001
+const WgpuBufferUsageTlasInput WgpuBufferUsage = 0x00000002
+
+func (v WgpuBufferUsage) String() string {
+	switch v {
+	case WgpuBufferUsageNone:
+		return "none"
+	case WgpuBufferUsageBlasInput:
+		return "blas-input"
+	case WgpuBufferUsageTlasInput:
+		return "tlas-input"
+	default:
+		return ""
+	}
+}
+
+type WgpuTextureUsage uint64
+
+const WgpuTextureUsageNone WgpuTextureUsage = 0x00000000
+const WgpuTextureUsageStorageAtomic WgpuTextureUsage = 0x00000001
+
+func (v WgpuTextureUsage) String() string {
+	switch v {
+	case WgpuTextureUsageNone:
+		return "none"
+	case WgpuTextureUsageStorageAtomic:
+		return "storage-atomic"
+	default:
+		return ""
+	}
+}
+
+type WgslLanguageFeatures uint64
+
+const WgslLanguageFeaturesNone WgslLanguageFeatures = 0x00000000
+const WgslLanguageFeaturesReadOnlyAndReadWriteStorageTextures WgslLanguageFeatures = 0x00000001
+const WgslLanguageFeaturesPacked4x8IntegerDotProduct WgslLanguageFeatures = 0x00000002
+const WgslLanguageFeaturesPointerCompositeAccess WgslLanguageFeatures = 0x00000004
+const WgslLanguageFeaturesImmediateAddressSpace WgslLanguageFeatures = 0x00000008
+const WgslLanguageFeaturesTextureAndSamplerLet WgslLanguageFeatures = 0x00000010
+
+func (v WgslLanguageFeatures) String() string {
+	switch v {
+	case WgslLanguageFeaturesNone:
+		return "none"
+	case WgslLanguageFeaturesReadOnlyAndReadWriteStorageTextures:
+		return "read-only-and-read-write-storage-textures"
+	case WgslLanguageFeaturesPacked4x8IntegerDotProduct:
+		return "packed4x8integer-dot-product"
+	case WgslLanguageFeaturesPointerCompositeAccess:
+		return "pointer-composite-access"
+	case WgslLanguageFeaturesImmediateAddressSpace:
+		return "immediate-address-space"
+	case WgslLanguageFeaturesTextureAndSamplerLet:
+		return "texture-and-sampler-let"
 	default:
 		return ""
 	}

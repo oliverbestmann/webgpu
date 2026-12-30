@@ -26,7 +26,7 @@ import (
 // Darwin
 #cgo darwin,!ios,amd64 CFLAGS: -I${SRCDIR}/lib/darwin/amd64
 #cgo darwin,!ios,arm64 CFLAGS: -I${SRCDIR}/lib/darwin/arm64
-#cgo darwin,!ios       LDFLAGS: -framework Foundation
+#cgo darwin,!ios       LDFLAGS: -framework Foundation -framework CoreGraphics
 
 // Windows
 #cgo windows,amd64 CFLAGS: -I${SRCDIR}/lib/windows/amd64
