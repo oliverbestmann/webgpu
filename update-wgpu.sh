@@ -136,7 +136,11 @@ function copy-to-target() {
 
   # copy headers
   mkdir -p wgpu/lib/"$TARGET"/"$ARCH"
-  cp $ZIPS/zips/"$ZIP"/include/webgpu/*.h wgpu/lib/"$TARGET"/"$ARCH"
+  local HEADER
+  for HEADER in $ZIPS/zips/"$ZIP"/include/webgpu/*.h ; do
+    # the headers of the windows builds can have windows line endings
+    tr -d '\r' < "$HEADER" > wgpu/lib/"$TARGET"/"$ARCH"/"$(basename "$HEADER")"
+  done
   git add "wgpu/lib/$TARGET/$ARCH"
 
 
