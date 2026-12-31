@@ -4,11 +4,12 @@ go 1.25
 
 require (
 	github.com/go-gl/glfw/v3.4/glfw v0.1.0-pre.1.0.20260628091122-0bd588dc30cf
-	github.com/oliverbestmann/webgpu/libs-android v0.0.0-20261112101134-9fc0777bdf01
-	github.com/oliverbestmann/webgpu/libs-darwin v0.0.0-20261112101121-f12e930cb707
-	github.com/oliverbestmann/webgpu/libs-ios v0.0.0-20261112101124-0a18a0d4d894
-	github.com/oliverbestmann/webgpu/libs-linux v0.0.0-20261112101129-823eab7d2391
-	github.com/oliverbestmann/webgpu/libs-windows v0.0.0-20261112110423-e4fd7225cf83
+	github.com/oliverbestmann/webgpu/libs-android v0.0.0-20261231222043-78d86d1fd8df
+	github.com/oliverbestmann/webgpu/libs-darwin v0.0.0-20261231222022-d14837e1155e
+	github.com/oliverbestmann/webgpu/libs-freebsd v0.0.0-20261231222040-b6cc84379d17
+	github.com/oliverbestmann/webgpu/libs-ios v0.0.0-20261231222024-407a23eb3f5e
+	github.com/oliverbestmann/webgpu/libs-linux v0.0.0-20261231222038-95b5ecda0a8b
+	github.com/oliverbestmann/webgpu/libs-windows v0.0.0-20261231222037-e9dfb13a8ea5
 	github.com/stretchr/testify v1.11.1
 )
 
