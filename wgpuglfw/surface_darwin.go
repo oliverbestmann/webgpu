@@ -3,8 +3,6 @@
 package wgpuglfw
 
 import (
-	"unsafe"
-
 	"github.com/go-gl/glfw/v3.4/glfw"
 	"github.com/oliverbestmann/webgpu/wgpu"
 )
@@ -17,7 +15,7 @@ import (
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/CAMetalLayer.h>
 
-CFTypeRef metalLayerFromNSWindow(CFTypeRef nsWindowRef) {
+void *metalLayerFromNSWindow(void *nsWindowRef) {
 	NSWindow *ns_window = (__bridge NSWindow *)nsWindowRef;
 	id metal_layer = NULL;
 	[ns_window.contentView setWantsLayer:YES];
@@ -32,7 +30,7 @@ import "C"
 func GetSurfaceDescriptor(w *glfw.Window) *wgpu.SurfaceDescriptor {
 	return &wgpu.SurfaceDescriptor{
 		MetalLayer: &wgpu.SurfaceSourceMetalLayer{
-			Layer: unsafe.Pointer(C.metalLayerFromNSWindow((C.CFTypeRef)(unsafe.Pointer(w.GetCocoaWindow())))),
+			Layer: C.metalLayerFromNSWindow(w.GetCocoaWindow()),
 		},
 	}
 }
