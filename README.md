@@ -60,6 +60,11 @@ apt install -y libegl1-mesa-dev mesa-vulkan-drivers \
     libxkbcommon-dev libwayland-dev
 ```
 
+For FreeBSD, you need the Vulkan loader and a driver:
+```sh
+pkg install vulkan-loader mesa-dri
+```
+
 ### iOS simulator
 
 With `GOOS=ios`, the libraries are for iOS devices on arm64, and for the iOS simulator on amd64 (Intel Macs).

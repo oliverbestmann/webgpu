@@ -18,6 +18,10 @@ import (
 #cgo linux,!android,amd64 CFLAGS: -I${SRCDIR}/lib/linux/amd64
 #cgo linux,!android,arm64 CFLAGS: -I${SRCDIR}/lib/linux/arm64
 
+// FreeBSD
+#cgo freebsd,amd64 CFLAGS: -I${SRCDIR}/lib/freebsd/amd64
+#cgo freebsd,arm64 CFLAGS: -I${SRCDIR}/lib/freebsd/arm64
+
 // iOS
 #cgo ios,amd64 CFLAGS: -I${SRCDIR}/lib/ios/amd64
 #cgo ios,arm64,!iossimulator CFLAGS: -I${SRCDIR}/lib/ios/arm64
