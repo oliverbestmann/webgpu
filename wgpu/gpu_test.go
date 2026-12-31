@@ -30,7 +30,7 @@ func newTestDeviceWith(t testing.TB, instance *Instance, descriptor *DeviceDescr
 	t.Helper()
 
 	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{
-		ForceFallbackAdapter: true,
+		ForceFallbackAdapter: forceFallbackAdapter,
 	})
 	require.NoError(t, err)
 	t.Cleanup(adapter.Release)
@@ -562,7 +562,7 @@ func TestRequestDeviceWithSomeLimits(t *testing.T) {
 	instance := CreateInstance(nil)
 	defer instance.Release()
 
-	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{ForceFallbackAdapter: true})
+	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{ForceFallbackAdapter: forceFallbackAdapter})
 	require.NoError(t, err)
 	defer adapter.Release()
 
