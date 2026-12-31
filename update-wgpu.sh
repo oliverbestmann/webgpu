@@ -13,7 +13,7 @@ VERSION="v31.0.1.0-cogent.1"
 
 ZIPS="releases-$VERSION"
 
-SYSTEMS="android darwin ios linux windows"
+SYSTEMS="android darwin freebsd ios linux windows"
 
 # download files and extract zip files.
 # the resulting files are in $ZIPS/*/
@@ -54,6 +54,29 @@ function download-and-extract {
   fi
 }
 
+# create the module for the freebsd libraries, which does not exist before the first update with them
+function create-libs-freebsd {
+  # it can be left over from an update that was not pushed
+  git -C repo switch --detach
+  git -C repo branch -D libs-freebsd || true
+  git -C repo switch --orphan libs-freebsd
+  git -C repo checkout origin/libs-darwin -- LICENSE
+  mkdir -p repo/libs-freebsd
+  echo "module github.com/oliverbestmann/webgpu/libs-freebsd" > repo/libs-freebsd/go.mod
+  cat > repo/libs-freebsd/libs.go <<'EOF'
+package lib
+
+/*
+#cgo freebsd,amd64 LDFLAGS: -L${SRCDIR}/amd64 -lwgpu_native
+#cgo freebsd,arm64 LDFLAGS: -L${SRCDIR}/arm64 -lwgpu_native
+#cgo freebsd LDFLAGS: -lm -lpthread
+*/
+import "C"
+EOF
+  git -C repo add libs-freebsd
+  git -C repo commit -m "add the module for the freebsd libraries"
+}
+
 # create the libs repository and fetch latest branches
 function fetch-libs-repository {
   mkdir -p libs
@@ -68,6 +91,10 @@ function fetch-libs-repository {
     fi
 
     for SYSTEM in $SYSTEMS ; do
+      if [ "$SYSTEM" = freebsd ] && ! git -C repo ls-remote --exit-code --heads origin libs-freebsd >/dev/null ; then
+        create-libs-freebsd
+        continue
+      fi
       git -C repo fetch origin libs-"$SYSTEM"
       # start from the remote branch, it may have commits from merged pull requests
       git -C repo switch -C libs-"$SYSTEM" origin/libs-"$SYSTEM"
@@ -188,6 +215,8 @@ copy-to-target "windows-x86_64"   "windows"   "amd64"   libwgpu_native.a
 copy-to-target "windows-i686"     "windows"   "386"     wgpu_native.lib
 copy-to-target "linux-aarch64"    "linux"     "arm64"   libwgpu_native.a
 copy-to-target "linux-x86_64"     "linux"     "amd64"   libwgpu_native.a
+copy-to-target "freebsd-aarch64"  "freebsd"   "arm64"   libwgpu_native.a
+copy-to-target "freebsd-x86_64"   "freebsd"   "amd64"   libwgpu_native.a
 copy-to-target "android-aarch64"  "android"   "arm64"   libwgpu_native.a
 copy-to-target "android-x86_64"   "android"   "amd64"   libwgpu_native.a
 copy-to-target "android-armv7"    "android"   "arm"     libwgpu_native.a
