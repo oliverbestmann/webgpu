@@ -7,7 +7,10 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"go/constant"
 	"go/format"
+	"go/token"
+	"go/types"
 	"io"
 	"log"
 	"os"
@@ -87,7 +90,8 @@ func main() {
 
 	var enums = Enums{}
 
-	re := regexp.MustCompile("(?m)^(static const .*)?\\s*WGPU([A-Za-z0-9]+)_([A-Za-z0-9_]+) = 0x([0-9A-F]+)")
+	// the value is a number, or an expression like (1 << 0) | (1 << 2)
+	re := regexp.MustCompile("(?m)^(static const .*)?\\s*WGPU([A-Za-z0-9]+)_([A-Za-z0-9_]+) = ([0-9A-Fx()<| ]+)")
 
 	for _, match := range re.FindAllStringSubmatch(in, -1) {
 		goType := "uint32"
@@ -98,7 +102,10 @@ func main() {
 		typ := match[2]
 		name := match[3]
 		fullname := typ + name
-		value, _ := strconv.ParseInt(match[4], 16, 64)
+
+		// constant expressions have the same syntax in Go
+		result := mustv(types.Eval(token.NewFileSet(), nil, token.NoPos, match[4]))
+		value, _ := constant.Int64Val(result.Value)
 
 		if typ == "NativeFeature" {
 			typ = "FeatureName"
@@ -128,7 +135,12 @@ func main() {
 		})
 
 		fmt.Fprintf(w, "type %s %s\n\n", e.Name, e.GoType)
-		for _, v := range e.Enums {
+		for i, v := range e.Enums {
+			if i > 0 && v.Value == e.Enums[i-1].Value {
+				fmt.Fprintf(w, "const %s = %s\n", v.Enum, e.Enums[i-1].Enum)
+				continue
+			}
+
 			enum := v.Enum
 			value := v.Value
 			fmt.Fprintf(w, "const %s %s = 0x%.8X\n", enum, e.Name, value)
@@ -142,7 +154,12 @@ func main() {
 
 		fmt.Fprintf(w, "func (v %s) String() string {\n", e.Name)
 		fmt.Fprintf(w, "switch v {\n")
-		for _, v := range e.Enums {
+		for i, v := range e.Enums {
+			// a second name for the same value would be a duplicate case
+			if i > 0 && v.Value == e.Enums[i-1].Value {
+				continue
+			}
+
 			fmt.Fprintf(w, "case %s:\n", v.Enum)
 			// Kebab case is consistent with the enum values in JS.
 			str := strcase.ToKebab(strings.TrimPrefix(v.Enum, e.Name))

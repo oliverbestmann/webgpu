@@ -7,11 +7,32 @@ import "fmt"
 type AccelerationStructureFlags uint64
 
 const AccelerationStructureFlagsNone AccelerationStructureFlags = 0x00000000
+const AccelerationStructureFlagsAllowUpdate AccelerationStructureFlags = 0x00000001
+const AccelerationStructureFlagsAllowCompaction AccelerationStructureFlags = 0x00000002
+const AccelerationStructureFlagsPreferFastTrace AccelerationStructureFlags = 0x00000004
+const AccelerationStructureFlagsPreferFastBuild AccelerationStructureFlags = 0x00000008
+const AccelerationStructureFlagsLowMemory AccelerationStructureFlags = 0x00000010
+const AccelerationStructureFlagsUseTransform AccelerationStructureFlags = 0x00000020
+const AccelerationStructureFlagsAllowRayHitVertexReturn AccelerationStructureFlags = 0x00000040
 
 func (v AccelerationStructureFlags) String() string {
 	switch v {
 	case AccelerationStructureFlagsNone:
 		return "none"
+	case AccelerationStructureFlagsAllowUpdate:
+		return "allow-update"
+	case AccelerationStructureFlagsAllowCompaction:
+		return "allow-compaction"
+	case AccelerationStructureFlagsPreferFastTrace:
+		return "prefer-fast-trace"
+	case AccelerationStructureFlagsPreferFastBuild:
+		return "prefer-fast-build"
+	case AccelerationStructureFlagsLowMemory:
+		return "low-memory"
+	case AccelerationStructureFlagsUseTransform:
+		return "use-transform"
+	case AccelerationStructureFlagsAllowRayHitVertexReturn:
+		return "allow-ray-hit-vertex-return"
 	default:
 		return ""
 	}
@@ -20,11 +41,17 @@ func (v AccelerationStructureFlags) String() string {
 type AccelerationStructureGeometryFlags uint64
 
 const AccelerationStructureGeometryFlagsNone AccelerationStructureGeometryFlags = 0x00000000
+const AccelerationStructureGeometryFlagsOpaque AccelerationStructureGeometryFlags = 0x00000001
+const AccelerationStructureGeometryFlagsNoDuplicateAnyHitInvocation AccelerationStructureGeometryFlags = 0x00000002
 
 func (v AccelerationStructureGeometryFlags) String() string {
 	switch v {
 	case AccelerationStructureGeometryFlagsNone:
 		return "none"
+	case AccelerationStructureGeometryFlagsOpaque:
+		return "opaque"
+	case AccelerationStructureGeometryFlagsNoDuplicateAnyHitInvocation:
+		return "no-duplicate-any-hit-invocation"
 	default:
 		return ""
 	}
@@ -1171,11 +1198,30 @@ func (v IndexFormat) String() string {
 type InstanceBackend uint64
 
 const InstanceBackendAll InstanceBackend = 0x00000000
+const InstanceBackendVulkan InstanceBackend = 0x00000001
+const InstanceBackendGL InstanceBackend = 0x00000002
+const InstanceBackendSecondary = InstanceBackendGL
+const InstanceBackendMetal InstanceBackend = 0x00000004
+const InstanceBackendDX12 InstanceBackend = 0x00000008
+const InstanceBackendBrowserWebGPU InstanceBackend = 0x00000020
+const InstanceBackendPrimary InstanceBackend = 0x0000002D
 
 func (v InstanceBackend) String() string {
 	switch v {
 	case InstanceBackendAll:
 		return "all"
+	case InstanceBackendVulkan:
+		return "vulkan"
+	case InstanceBackendGL:
+		return "gl"
+	case InstanceBackendMetal:
+		return "metal"
+	case InstanceBackendDX12:
+		return "dx12"
+	case InstanceBackendBrowserWebGPU:
+		return "browser-web-gpu"
+	case InstanceBackendPrimary:
+		return "primary"
 	default:
 		return ""
 	}
@@ -1203,11 +1249,47 @@ func (v InstanceFeatureName) String() string {
 type InstanceFlag uint64
 
 const InstanceFlagEmpty InstanceFlag = 0x00000000
+const InstanceFlagDebug InstanceFlag = 0x00000001
+const InstanceFlagValidation InstanceFlag = 0x00000002
+const InstanceFlagDiscardHalLabels InstanceFlag = 0x00000004
+const InstanceFlagAllowUnderlyingNoncompliantAdapter InstanceFlag = 0x00000008
+const InstanceFlagGPUBasedValidation InstanceFlag = 0x00000010
+const InstanceFlagValidationIndirectCall InstanceFlag = 0x00000020
+const InstanceFlagAutomaticTimestampNormalization InstanceFlag = 0x00000040
+const InstanceFlagStrictWebgpuCompliance InstanceFlag = 0x00000080
+const InstanceFlagDefault InstanceFlag = 0x01000000
+const InstanceFlagDebugging InstanceFlag = 0x02000000
+const InstanceFlagAdvancedDebugging InstanceFlag = 0x04000000
+const InstanceFlagWithEnv InstanceFlag = 0x08000000
 
 func (v InstanceFlag) String() string {
 	switch v {
 	case InstanceFlagEmpty:
 		return "empty"
+	case InstanceFlagDebug:
+		return "debug"
+	case InstanceFlagValidation:
+		return "validation"
+	case InstanceFlagDiscardHalLabels:
+		return "discard-hal-labels"
+	case InstanceFlagAllowUnderlyingNoncompliantAdapter:
+		return "allow-underlying-noncompliant-adapter"
+	case InstanceFlagGPUBasedValidation:
+		return "gpu-based-validation"
+	case InstanceFlagValidationIndirectCall:
+		return "validation-indirect-call"
+	case InstanceFlagAutomaticTimestampNormalization:
+		return "automatic-timestamp-normalization"
+	case InstanceFlagStrictWebgpuCompliance:
+		return "strict-webgpu-compliance"
+	case InstanceFlagDefault:
+		return "default"
+	case InstanceFlagDebugging:
+		return "debugging"
+	case InstanceFlagAdvancedDebugging:
+		return "advanced-debugging"
+	case InstanceFlagWithEnv:
+		return "with-env"
 	default:
 		return ""
 	}
@@ -1588,6 +1670,25 @@ func (v PipelineStatisticName) String() string {
 	}
 }
 
+type PolygonMode uint32
+
+const PolygonModeFill PolygonMode = 0x00000000
+const PolygonModeLine PolygonMode = 0x00000001
+const PolygonModePoint PolygonMode = 0x00000002
+
+func (v PolygonMode) String() string {
+	switch v {
+	case PolygonModeFill:
+		return "fill"
+	case PolygonModeLine:
+		return "line"
+	case PolygonModePoint:
+		return "point"
+	default:
+		return ""
+	}
+}
+
 type PopErrorScopeStatus uint32
 
 const PopErrorScopeStatusSuccess PopErrorScopeStatus = 0x00000001
@@ -1816,6 +1917,25 @@ func (v SamplerBorderColor) String() string {
 		return "opaque-white"
 	case SamplerBorderColorZero:
 		return "zero"
+	default:
+		return ""
+	}
+}
+
+type ShaderModel uint32
+
+const ShaderModelSm2 ShaderModel = 0x00000002
+const ShaderModelSm4 ShaderModel = 0x00000004
+const ShaderModelSm5 ShaderModel = 0x00000005
+
+func (v ShaderModel) String() string {
+	switch v {
+	case ShaderModelSm2:
+		return "sm2"
+	case ShaderModelSm4:
+		return "sm4"
+	case ShaderModelSm5:
+		return "sm5"
 	default:
 		return ""
 	}
