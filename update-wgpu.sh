@@ -209,6 +209,12 @@ if ! command -v llvm-objcopy >/dev/null ; then
   exit 1
 fi
 
+# go generate needs it after the libraries are already pushed
+if ! command -v clang-format >/dev/null ; then
+  echo "clang-format is required, try: nix shell nixpkgs#clang-tools -c $0" >&2
+  exit 1
+fi
+
 download-and-extract
 
 fetch-libs-repository
@@ -237,6 +243,9 @@ push-libs-repository
 for SYSTEM in $SYSTEMS ; do
   env GOPROXY=direct go get -u github.com/oliverbestmann/webgpu/libs-$SYSTEM@libs-$SYSTEM
 done
+
+# go get records new modules as indirect and keeps the old hashes
+go mod tidy
 
 # re-generate enums & bindings
 go generate ./wgpu
