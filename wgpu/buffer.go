@@ -10,6 +10,7 @@ import "C"
 import (
 	"runtime"
 	"unsafe"
+	"weak"
 )
 
 func (p *Buffer) Destroy() {
@@ -63,7 +64,16 @@ func gowebgpu_buffer_map_callback_go(status C.WGPUMapAsyncStatus, userdata unsaf
 func (p *Buffer) TryMapAsync(mode MapMode, offset uint64, size uint64, callback BufferMapCallback) error {
 	defer runtime.KeepAlive(p)
 
-	callbackHandle := newHandle(callback)
+	// wgpu 31 can report success for a buffer that was released in the meantime. The
+	// pointer is weak, so a pending callback does not keep the buffer alive.
+	state, generation := weak.Make(p.use()), p.generation
+	callbackHandle := newHandle(BufferMapCallback(func(status MapAsyncStatus) {
+		s := state.Value()
+		if status == MapAsyncStatusSuccess && (s == nil || s.generation.Load() != generation) {
+			status = MapAsyncStatusAborted
+		}
+		callback(status)
+	}))
 
 	errh := acquireErrorCallback()
 	defer errh.Done()
