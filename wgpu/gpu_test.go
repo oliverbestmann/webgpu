@@ -106,6 +106,19 @@ func TestBufferRoundTrip(t *testing.T) {
 	require.Equal(t, []uint32{1, 2, 30, 40, 5, 6, 7, 8}, FromBytes[uint32](readBuffer(t, device, queue, src)))
 }
 
+func TestMapAsyncOfReleasedBufferIsAborted(t *testing.T) {
+	device, _ := newTestDevice(t)
+
+	buffer := device.CreateBuffer(&BufferDescriptor{Size: 64, Usage: BufferUsageMapRead | BufferUsageCopyDst})
+
+	var statuses []MapAsyncStatus
+	buffer.MapAsync(MapModeRead, 0, 64, func(s MapAsyncStatus) { statuses = append(statuses, s) })
+	buffer.Release()
+	device.Poll(true, nil)
+
+	require.Equal(t, []MapAsyncStatus{MapAsyncStatusAborted}, statuses)
+}
+
 func TestBufferMappedRangeWithOffset(t *testing.T) {
 	device, _ := newTestDevice(t)
 
