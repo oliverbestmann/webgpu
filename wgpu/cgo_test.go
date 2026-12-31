@@ -2,16 +2,20 @@ package wgpu
 
 import (
 	"fmt"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
 
+// Metal has no fallback adapter.
+const forceFallbackAdapter = runtime.GOOS != "darwin"
+
 func BenchmarkCreateView(b *testing.B) {
 	instance := CreateInstance(nil)
 
 	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{
-		ForceFallbackAdapter: true,
+		ForceFallbackAdapter: forceFallbackAdapter,
 	})
 	require.NoError(b, err)
 	defer adapter.Release()
@@ -52,7 +56,7 @@ func BenchmarkCreateBindGroup(b *testing.B) {
 	instance := CreateInstance(nil)
 
 	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{
-		ForceFallbackAdapter: true,
+		ForceFallbackAdapter: forceFallbackAdapter,
 	})
 	require.NoError(b, err)
 	defer adapter.Release()
@@ -121,7 +125,7 @@ func BenchmarkBeginRenderPass(b *testing.B) {
 	instance := CreateInstance(nil)
 
 	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{
-		ForceFallbackAdapter: true,
+		ForceFallbackAdapter: forceFallbackAdapter,
 	})
 	require.NoError(b, err)
 	defer adapter.Release()
@@ -183,7 +187,7 @@ func TestRequestDeviceWithAdapterLimits(t *testing.T) {
 	instance := CreateInstance(nil)
 
 	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{
-		ForceFallbackAdapter: true,
+		ForceFallbackAdapter: forceFallbackAdapter,
 	})
 	require.NoError(t, err)
 	defer adapter.Release()
@@ -206,7 +210,7 @@ func TestOnSubmittedWorkDone(t *testing.T) {
 	instance := CreateInstance(nil)
 
 	adapter, err := instance.RequestAdapter(&RequestAdapterOptions{
-		ForceFallbackAdapter: true,
+		ForceFallbackAdapter: forceFallbackAdapter,
 	})
 	require.NoError(t, err)
 	defer adapter.Release()
