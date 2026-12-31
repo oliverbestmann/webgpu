@@ -49,7 +49,8 @@ For more information, see:
 - [WGSL](https://gpuweb.github.io/gpuweb/wgsl/)
 - [webgpu-native](https://github.com/webgpu-native/webgpu-headers)
 
-The included static libraries downloaded from the wgpu-native project.
+The included static libraries are downloaded from the [cogentcore fork](https://github.com/cogentcore/wgpu-native) of
+wgpu-native.
 
 ## Building
 
@@ -64,6 +65,10 @@ For FreeBSD, you need the Vulkan loader and a driver:
 ```sh
 pkg install vulkan-loader mesa-dri
 ```
+
+### iOS
+
+Apps must link the CoreGraphics framework, in addition to the frameworks they already need for wgpu-native.
 
 ### iOS simulator
 

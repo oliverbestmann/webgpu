@@ -290,6 +290,8 @@ type GlobalReport struct {
 
 // GenerateReport returns only zeros since wgpu-native v31, as wgpu does not count its
 // objects anymore.
+//
+// Deprecated: the report has no information, and wgpu-native logs a warning on every call.
 func (g *Instance) GenerateReport() GlobalReport {
 	defer runtime.KeepAlive(g)
 
