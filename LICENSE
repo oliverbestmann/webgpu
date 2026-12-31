@@ -1,6 +1,6 @@
 This module distributes prebuilt wgpu-native static libraries.
 
-The binary artifacts are builds of https://github.com/gfx-rs/wgpu-native,
+The binary artifacts are builds of https://github.com/cogentcore/wgpu-native,
 which is dual-licensed:
 
     SPDX-License-Identifier: MIT OR Apache-2.0
