@@ -9,6 +9,8 @@ set -ex -o pipefail
 # the repository that has the release
 REPO="cogentcore/wgpu-native"
 
+# after changing the version, review the release and update the pinned hashes with
+#   gh release download $VERSION -R $REPO -p SHA256SUMS -O - | grep -- '-release.zip$' > wgpu-native.sha256
 VERSION="v31.0.1.0-cogent.1"
 
 ZIPS="releases-$VERSION"
@@ -31,6 +33,8 @@ function download-and-extract {
       popd
 
       pushd zips
+        # files of a release can be replaced after it was published
+        sha256sum --check ../../wgpu-native.sha256
 
         for ZIP in *.zip ; do
           if [[ "$ZIP" = *-x86_64-msvc-* ]] ; then
@@ -60,7 +64,6 @@ function create-libs-freebsd {
   git -C repo switch --detach
   git -C repo branch -D libs-freebsd || true
   git -C repo switch --orphan libs-freebsd
-  git -C repo checkout origin/libs-darwin -- LICENSE
   mkdir -p repo/libs-freebsd
   echo "module github.com/oliverbestmann/webgpu/libs-freebsd" > repo/libs-freebsd/go.mod
   cat > repo/libs-freebsd/libs.go <<'EOF'
@@ -179,6 +182,11 @@ function copy-to-target() {
   cp $ZIPS/zips/"$ZIP"/lib/"$LIB" libs/repo/libs-"$TARGET"/"$ARCH"
   strip-for-go libs/repo/libs-"$TARGET"/"$ARCH"/"$LIB" "$TARGET"
   git -C libs/repo add libs-"$TARGET"/"$ARCH"
+
+  # the license names the repository that the libraries are built from
+  git -C libs/repo show origin/libs-darwin:LICENSE \
+    | sed "s#github.com/[^/]*/wgpu-native#github.com/$REPO#" > libs/repo/LICENSE
+  git -C libs/repo add LICENSE
 
   # commit the file if something has changed
   if [ -n "$(git -C libs/repo status --porcelain)" ] ; then
